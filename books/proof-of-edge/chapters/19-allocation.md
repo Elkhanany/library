@@ -206,7 +206,7 @@ def black_litterman(cov, market_weights, risk_aversion, P, Q, omega, tau=0.05):
     return bl.bl_returns(), bl.bl_cov()
 ```
 
-Each row of P picks out one view, and Q holds its expected return. skfolio has a Black–Litterman prior too, but it takes each view's confidence as a level between 0 and 1, by Idzorek's method. PyPortfolioOpt accepts Ω directly, and a posterior gives you exactly that: a variance. `test_black_litterman_follows_the_confidence_of_its_view` checks both limits. With a view variance of a million, the result equals the prior. With a variance of 10⁻¹², the view holding's expected return equals the view.
+Each row of P picks out one view. Q holds each view's expected return. skfolio has a Black–Litterman prior too, but it takes each view's confidence as a level between 0 and 1, by Idzorek's method. PyPortfolioOpt accepts Ω directly, and a posterior gives you exactly that: a variance. `test_black_litterman_follows_the_confidence_of_its_view` checks both limits. With a view variance of a million, the result equals the prior. With a variance of 10⁻¹², the view holding's expected return equals the view.
 
 Run Step 5. The output is similar to the following:
 
@@ -244,7 +244,7 @@ def walk_forward_returns(model, returns, train=36, test=12):
     return pd.Series(np.asarray(pred.returns), index=pd.DatetimeIndex(pred.observations))
 ```
 
-`reduce_test=True` keeps the final, shorter test window, so every month after the first training window is tested. `test_walk_forward_trades_only_after_its_first_training_window` requires the first out-of-sample month to be month 37, and equal weighting to earn the plain average of the holdings.
+`reduce_test=True` keeps the final test window even though it is shorter. Every month after the first training window is then tested. `test_walk_forward_trades_only_after_its_first_training_window` requires the first out-of-sample month to be month 37, and equal weighting to earn the plain average of the holdings.
 
 Choosing among six methods by their out-of-sample results is itself a search. Step 6 logs each method as a trial in the registry from Session 12. The reference lab keeps one registry file per session, so that each notebook's output stays the same when it is rerun. In your project, keep one registry and log everything to it. Run Step 6. The output is similar to the following:
 

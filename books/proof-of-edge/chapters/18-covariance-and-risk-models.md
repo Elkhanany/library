@@ -426,4 +426,4 @@ git commit -m "Session 18: GARCH forecasts, covariance estimates, tail correlati
 
 ## Next session
 
-In Session 19, you build the account's first combined portfolio. You allocate between SPY, Candidate B and cash by mean–variance optimization, Black–Litterman, risk parity and hierarchical risk parity, and compare their risk contributions out of sample.
+In Session 19, you build the account's first combined portfolio. You allocate between SPY, Candidate B and QUAL, the quality fund held as an exposure, with the rest in cash. You do it by mean–variance optimization, Black–Litterman, risk parity and hierarchical risk parity, and compare their risk contributions out of sample.
