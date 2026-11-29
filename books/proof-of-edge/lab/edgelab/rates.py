@@ -133,3 +133,28 @@ def interest_on_cash(cash: pd.Series, rate: pd.Series) -> float:
     """Interest a daily cash balance would have earned: yesterday's cash × today's rate, summed."""
     rate = rate.reindex(cash.index).fillna(0.0)
     return float((cash.shift(1) * rate).sum())
+
+
+def on_days(returns: pd.Series, index: pd.DatetimeIndex) -> pd.Series:
+    """Compound daily returns onto other dates, such as trading days.
+
+    The return on each date in `index` is the growth since the previous date
+    in `index`. The first date has no previous one and is dropped.
+    """
+    growth = (1 + returns).cumprod()
+    return growth.reindex(index, method="ffill").pct_change().dropna()
+
+
+def french_monthly_rf(start: str = START, end: str = END, refresh: bool = False) -> pd.Series:
+    """The French library's monthly risk-free rate (the 1-month T-bill), as decimals."""
+    require_unsealed(end)
+    path = cache_dir() / f"ff_monthly_rf_{start}_{end}.csv"
+    if path.exists() and not refresh:
+        return pd.read_csv(path, index_col="date", parse_dates=True)["rf"]
+    import pandas_datareader.data as web
+
+    rf = web.DataReader("F-F_Research_Data_Factors", "famafrench", start=start, end=end)[0]["RF"] / 100.0
+    rf.index = pd.DatetimeIndex(rf.index.to_timestamp(how="end").normalize(), name="date")
+    rf = rf.rename("rf")
+    rf.to_csv(path)
+    return rf
