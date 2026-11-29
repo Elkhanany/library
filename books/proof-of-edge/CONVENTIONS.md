@@ -39,4 +39,6 @@ The Google developer documentation style guide is the base layer. The library's 
 - **Cache downloads.** Every run after the first reads the same files.
 - **Fixed window.** `edgelab.START` and `edgelab.END` define 2015 to 2025 for every quoted number.
 - **Quote only real output.** Every output block in a guide comes from running the notebook. Rerun after any change, and update the guide if a number moves.
-- **When a test finds a bug, keep the story.** Session 2's block-length guard and Session 3's date conversion both came from failures, and the guides say so.
+- **When a test finds a bug, keep the story.** Session 2's block-length guard, Session 3's date conversion and Session 8's excess-return fix all came from failures, and the guides say so.
+- **Name the file before every module listing.** The sentence before a listing says which file it goes in, such as "Add the function to `edgelab/signals.py`:". `tools/checkguides.py` builds a participant's project from those sentences.
+- **Respect the date of every input.** A valuation or backtest on a date uses only data public by that date. Session 6 values Lilly on the 10-K's filing date with a beta estimated from earlier returns.

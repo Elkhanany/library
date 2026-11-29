@@ -2,7 +2,7 @@
 
 A hands-on workshop in quantitative trading. Participants write Python, use the standard open-source libraries, test their code, and decide what a real $100,000 portfolio should hold. It is built for a reader with strong mathematics, working knowledge of options and risk premiums, and no programming experience.
 
-This file is the plan of record. Sessions 0 to 4 are drafted in `chapters/`, with their code in `lab/`. The rest are specified here and drafted next.
+This file is the plan of record. Sessions 0 to 9 are drafted in `chapters/`, with their code in `lab/`. The rest are specified here and drafted next.
 
 ## What the workshop is
 
@@ -64,12 +64,23 @@ The search also found gaps in the first curriculum. Each is now a session or par
 | Starting position | $100,000 in SPY earns the equity premium | 1 | (benchmark) |
 | A. Quality tilt | Profitable, conservatively financed companies earn more than their factor exposures explain | 7 | 13 |
 | B. Trend sleeve | Time-series momentum across liquid ETFs earns a premium and helps in long sell-offs | 8 | 13 |
-| C. Short-term reversal | Last week's losers bounce. Planned as the lesson on costs; the data decide | 8 | 13 |
-| D. LLY–NVO pair | The spread between the two companies is cointegrated and reverts | 9 | 13 |
+| C. Short-term reversal | Last week's losers bounce. Planned as the lesson on costs; the data decide | 8 | 8: rejected |
+| D. LLY–NVO pair | The spread between the two companies is cointegrated and reverts | 9 | 9: rejected |
 | E. Short-volatility overlay | Implied volatility on S&P 500 options exceeds what is later realized | 23 | 23 |
 | F. Protection overlay | A put spread or collar raises long-run growth by cutting deep drawdowns | 28 | 28 |
 
 The ledger keeps four numbers apart for every line: capital used, notional, collateral and market exposure. They are equal for shares and come apart for options in Session 22.
+
+### Where the candidates stand after Module II
+
+| Candidate | Result, 2015 to 2025 | Status |
+|---|---|---|
+| A. Quality tilt | 14.65% a year against SPY's 13.42%, correlation 0.973. CAPM alpha 1.55% (t = 1.28); five-factor alpha 0.23%. | To Session 13 |
+| B. Trend sleeve | 0.78% a year over cash, Sharpe 0.16, correlation with SPY 0.06; gained in two of SPY's six worst months. | To Session 13, on its diversification case |
+| C. Short-term reversal | −1.62% a year before costs, turnover 274% of capital a week. | Rejected in Session 8 |
+| D. LLY–NVO pair | No cointegration in any window: Engle–Granger p = 0.98, 0.94, 0.99; spread half-life 2,209 days. | Rejected in Session 9 |
+
+A candidate whose premise fails, or that loses before costs, does not go to validation. Validation can only take an edge away.
 
 ## Sessions
 
@@ -96,20 +107,20 @@ Question: how much evidence would a candidate need? Build: `stats`. Libraries: a
 
 ### Module II: Where hypotheses come from
 
-**Session 5. Read a business through its filings.**
+**Session 5. Read a business through its filings.** *Drafted.*
 Question: how does Eli Lilly turn revenue into cash for shareholders? Build: `fundamentals`. Libraries: edgartools (SEC XBRL filings; EDGAR requires a declared identity in the request header). Check: the balance sheet balances and the cash-flow statement reconciles to the change in cash, from the filed numbers.
 
-**Session 6. Discounting and the expectations in a price.**
-Question: what growth does Lilly's price assume? Build: `valuation` (DCF, Gordon growth, reverse DCF, implied equity premium). Libraries: SciPy (root finding). Check: a DCF of a growing perpetuity equals the Gordon formula. Source: 17.
+**Session 6. Discounting and the expectations in a price.** *Drafted.*
+Question: what growth does Lilly's price assume? Build: `valuation` (DCF, Gordon growth, two-stage model, reverse DCF). Libraries: SciPy (root finding). Check: a two-stage model with equal growth rates equals the Gordon formula. The valuation date is the 10-K's filing date, and the beta uses only returns before it. Source: 17.
 
-**Session 7. Fundamental factors.**
+**Session 7. Fundamental factors.** *Drafted.*
 Question: does a rule that selects profitable, conservative companies add anything? Build: `factor_research`. Libraries: alphalens-reloaded (information coefficient, quantile returns), linearmodels (Fama–MacBeth). Check: alphalens recovers a planted information coefficient. Data: yfinance has no point-in-time fundamentals, so Candidate A is tested on the French library's survivorship-free sorted portfolios. Candidate A. Source: 17.
 
-**Session 8. Technical signals as time-series features.**
-Question: do past prices improve a forecast at any horizon? Build: `signals` (moving averages as linear filters, variance-ratio tests, time-series momentum, short-term reversal). Libraries: TA-Lib, arch (`VarianceRatio`), statsmodels. Check: a moving average's lag on a known sine wave. Candidates B and C. Sources: 10, 11.
+**Session 8. Technical signals as time-series features.** *Drafted.*
+Question: do past prices improve a forecast at any horizon? Build: `signals` (moving averages as linear filters, variance-ratio tests, time-series momentum, short-term reversal). Libraries: TA-Lib, arch (`VarianceRatio`), statsmodels. Check: a moving average's lag on a known sine wave. Candidates B and C; C is rejected here. Sources: 10, 11.
 
-**Session 9. Cointegration and pairs.**
-Question: do Lilly and Novo Nordisk move together closely enough to trade the gap? Build: `pairs` (Engle–Granger, Johansen, Ornstein–Uhlenbeck half-life, Kalman hedge ratio). Libraries: statsmodels, pykalman. Check: a simulated cointegrated pair is detected and a random-walk pair is not. Candidate D. Source: 9.
+**Session 9. Cointegration and pairs.** *Drafted.*
+Question: do Lilly and Novo Nordisk move together closely enough to trade the gap? Build: `pairs` (Engle–Granger, Johansen, Ornstein–Uhlenbeck half-life, Kalman hedge ratio). Libraries: statsmodels, pykalman. Check: a simulated cointegrated pair is detected and a random-walk pair is not. Candidate D, rejected here. Source: 9.
 
 ### Module III: Confirming an edge
 
@@ -123,7 +134,7 @@ Question: does the edge survive trading it? Build: `backtest` (cost model with s
 Question: after counting every trial, is anything left? Build: `registry`, which logs every backtest with its parameters and result, and `deflated_sharpe`. Libraries: arch (`SPA`, `StepM`, `MCS`). Check: 50 noise strategies give large SPA p-values. Prototype figure: the strategy search. Sources: 1, 2, 3, 4.
 
 **Session 13. Walk-forward testing, purged cross-validation and Bayesian updating.**
-Question: does the edge hold on data the research never saw? Build: `validation`. Libraries: skfolio (`WalkForward`, `CombinatorialPurgedCV`), SciPy (beta-binomial and normal shrinkage). Check: purged folds share no overlapping labels. Verdicts for Candidates A to D. Sources: 1, 2.
+Question: does the edge hold on data the research never saw? Build: `validation`. Libraries: skfolio (`WalkForward`, `CombinatorialPurgedCV`), SciPy (beta-binomial and normal shrinkage). Check: purged folds share no overlapping labels. Verdicts for Candidates A and B. Sources: 1, 2.
 
 **Session 14. Auditing a quant repository.**
 Question: should you trust a strategy you found on GitHub? Build: an audit checklist and a reproduction script: data provenance, timestamps, fills, costs, parameter count, out-of-sample discipline, tests, maintenance and licence. Check: the strategy run on shuffled returns earns nothing; reruns with new seeds give error bars. Sources: 8, 19.

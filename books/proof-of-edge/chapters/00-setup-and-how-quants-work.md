@@ -77,11 +77,10 @@ The workshop's reference code is in the library repository, in `books/proof-of-e
 1. Remove the finished modules, but keep `edgelab/__init__.py`:
 
     ```bash
-    rm edgelab/data.py edgelab/ledger.py edgelab/returns.py
-    rm edgelab/simulate.py edgelab/factors.py edgelab/stats.py
+    find edgelab -name "*.py" ! -name "__init__.py" -delete
     ```
 
-    On Windows PowerShell, separate the file names with commas.
+    On Windows PowerShell, run `Get-ChildItem edgelab\*.py -Exclude __init__.py | Remove-Item` instead.
 
 1. Make the folder a Git repository and record the starting point:
 
@@ -146,7 +145,7 @@ ERROR tests/test_ledger.py - ModuleNotFoundError: No module named 'edgelab.ledge
 ERROR tests/test_simulate.py - ModuleNotFoundError: No module named 'edgelab.simulate'
 ```
 
-That is the expected starting state. The tests describe modules that do not exist yet. In Session 1 you write `data`, `ledger` and `returns`, and `tests/test_ledger.py` passes. By the end of Session 4, all 18 tests pass.
+That is the expected starting state. The tests describe modules that do not exist yet. In Session 1 you write `data`, `ledger` and `returns`, and `tests/test_ledger.py` passes. Each later session makes its own test file pass, until every test passes.
 
 Read one test before you continue. Open `tests/test_ledger.py` and find `test_cannot_overspend`. It deposits $100, tries to buy one $300 share, and requires the ledger to refuse. A test states one behavior, in code, so that nobody has to remember it.
 
