@@ -65,6 +65,13 @@ def test_deposit_mid_period_keeps_twr_equal_to_buy_and_hold():
         time_weighted_return(base["equity"], base["flow"]), abs=1e-12)
 
 
+def test_deposit_must_fall_on_a_trading_day():
+    # A deposit dated on a weekend used to vanish without an error.
+    prices = _prices_with_dividend()
+    with pytest.raises(ValueError):
+        buy_and_hold(prices, "X", deposit=10_000, deposits={"2020-01-04": 5_000})
+
+
 def test_drawdown():
     equity = pd.Series([100.0, 120.0, 90.0, 130.0])
     assert max_drawdown(equity) == pytest.approx(-0.25)

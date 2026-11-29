@@ -37,19 +37,19 @@ The workflow below comes from talks by practitioners, collected for this worksho
 
 1. **Start from a question.** In Jane Street's 2025 talk on machine learning and markets, the process has four stages: exploration, data collection, modeling and productionization. It starts from a concrete question about the data, not from a model.
 2. **Clean the data first, point in time.** The same talk describes fixing stock splits and ticker changes, building universes as they existed on each date, and cleaning a small sample by hand before scaling up. Session 10 is about this.
-3. **Fit the simplest model first.** Start with linear regression and add complexity only as the features justify it. Sessions 3 and 25 follow that order.
+3. **Fit the simplest model first.** Start with linear regression and add complexity only as the features justify it. Sessions 3 and 27 follow that order.
 4. **Count every trial.** Campbell Harvey argues that a new factor needs a t-statistic of about 3, not 2, because of how many tests the field has run. Marcos López de Prado argues for deflating a Sharpe ratio by the number of trials and for purging overlapping data from cross-validation. Sessions 4, 12 and 13 put both into code.
-5. **Turn forecasts into positions.** In the Jane Street talk, a model that makes predictions is "halfway done" until those predictions become trades. Session 15 builds that step.
-6. **Size, combine and control risk.** Sessions 16 to 19.
-7. **Review, then go live, then monitor.** A summary of a 2021 interview with Russell Korgaonkar, chief investment officer of Man AHL, describes peer review as challenge rather than compliance. It also describes judging research by its live results. Sessions 29 and 30 run that process on the workshop's own candidates.
+5. **Turn forecasts into positions.** In the Jane Street talk, a model that makes predictions is "halfway done" until those predictions become trades. Session 16 builds that step.
+6. **Size, combine and control risk.** Sessions 17 to 20.
+7. **Review, then go live, then monitor.** A summary of a 2021 interview with Russell Korgaonkar, chief investment officer of Man AHL, describes peer review as challenge rather than compliance. It also describes judging research by its live results. Sessions 31 to 33 run that process on the workshop's own candidates.
 
 Two points recur in almost every source. Overfitting and the number of trials are the main way strategies fail. And data work, not modeling, takes most of the time.
 
 ## Install the tools
 
-1. Install Python 3.11 or later from [python.org](https://www.python.org/downloads/). On Windows, select **Add python.exe to PATH** during installation.
+1. Install Python 3.13 from [python.org](https://www.python.org/downloads/). Do not take the newest version by default: the workshop's pinned libraries install on Python 3.12, 3.13 and 3.14, and vectorbt has no build for 3.15 yet. On Windows, select **Add python.exe to PATH** during installation.
 1. Install Git from [git-scm.com](https://git-scm.com/downloads).
-1. Install [Visual Studio Code](https://code.visualstudio.com/) and its **Python** extension, published by Microsoft.
+1. Install [Visual Studio Code](https://code.visualstudio.com/) and two of its extensions, both published by Microsoft: **Python**, and **Jupyter**, which adds the **Run Cell** buttons.
 1. Open a terminal. In Visual Studio Code, click **Terminal** > **New Terminal**.
 1. Check both installations:
 
@@ -58,7 +58,14 @@ Two points recur in almost every source. Overfitting and the number of trials ar
     git --version
     ```
 
-    On Windows, type `python` instead of `python3`. The Python version must be 3.11 or later.
+    On Windows, type `python` instead of `python3`. The Python version must be 3.12, 3.13 or 3.14.
+
+1. Tell Git who you are. It records a name and an email address with every commit, and refuses to commit without them:
+
+    ```bash
+    git config --global user.name "Your Name"
+    git config --global user.email "you@example.com"
+    ```
 
 ## Create the project
 
@@ -77,11 +84,10 @@ The workshop's reference code is in the library repository, in `books/proof-of-e
 1. Remove the finished modules, but keep `edgelab/__init__.py`:
 
     ```bash
-    rm edgelab/data.py edgelab/ledger.py edgelab/returns.py
-    rm edgelab/simulate.py edgelab/factors.py edgelab/stats.py
+    find edgelab -name "*.py" ! -name "__init__.py" -delete
     ```
 
-    On Windows PowerShell, separate the file names with commas.
+    On Windows PowerShell, run `Get-ChildItem edgelab\*.py -Exclude __init__.py | Remove-Item` instead.
 
 1. Make the folder a Git repository and record the starting point:
 
@@ -113,15 +119,21 @@ Install the libraries in a virtual environment, a folder that holds this project
     .venv\Scripts\Activate.ps1
     ```
 
+    If PowerShell refuses to run the script because running scripts is disabled, allow scripts that you create yourself, then activate again:
+
+    ```bash
+    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+    ```
+
     The terminal prompt now starts with `(.venv)`.
 
 1. Install the project and its development tools:
 
     ```bash
-    pip install -e ".[dev]"
+    pip install -e ".[dev]" -c constraints.txt
     ```
 
-    This installs pandas, NumPy, SciPy, statsmodels, arch, yfinance, pandas-datareader, Matplotlib, pytest, JupyterLab and Jupytext. The `-e` flag installs `edgelab` in editable mode, so your changes take effect without reinstalling.
+    The `-c constraints.txt` option installs the exact versions every quoted output in this workshop was produced with. Module I uses pandas, NumPy, SciPy, statsmodels, arch, yfinance, pandas-datareader and Matplotlib. Later modules add edgartools, alphalens, linearmodels, TA-Lib, pykalman, exchange-calendars, vectorbt with its compiler numba, backtesting.py, scikit-learn and skfolio. The tools are pytest, JupyterLab and Jupytext. The download is large, and the first installation can take 10 minutes or more. The `-e` flag installs `edgelab` in editable mode, so your changes take effect without reinstalling.
 
 1. Check that the main libraries import:
 
@@ -146,7 +158,7 @@ ERROR tests/test_ledger.py - ModuleNotFoundError: No module named 'edgelab.ledge
 ERROR tests/test_simulate.py - ModuleNotFoundError: No module named 'edgelab.simulate'
 ```
 
-That is the expected starting state. The tests describe modules that do not exist yet. In Session 1 you write `data`, `ledger` and `returns`, and `tests/test_ledger.py` passes. By the end of Session 4, all 18 tests pass.
+That is the expected starting state. The tests describe modules that do not exist yet. In Session 1 you write `data`, `ledger` and `returns`, and `tests/test_ledger.py` passes. Each later session makes its own test file pass, until every test passes.
 
 Read one test before you continue. Open `tests/test_ledger.py` and find `test_cannot_overspend`. It deposits $100, tries to buy one $300 share, and requires the ledger to refuse. A test states one behavior, in code, so that nobody has to remember it.
 
@@ -157,6 +169,8 @@ The notebooks are Python files with cells marked `# %%`. Visual Studio Code runs
 1. Open `notebooks/s01_open_the_account.py`.
 1. Above the first cell, click **Run Cell**.
 1. If Visual Studio Code asks for a kernel, select the `.venv` environment.
+
+A cell can run with `notebooks/` as its working folder. That does not matter: `edgelab` finds the project's `data/cache` folder from its own location, so every notebook shares one cache.
 
 The first cell fails with `ModuleNotFoundError` until you write `edgelab/data.py` in Session 1.
 
@@ -169,7 +183,7 @@ jupyter lab
 
 ## Start a research journal
 
-Research teams keep a record of every question, test and decision, including the ones that failed. The record is what lets you count your trials honestly in Session 12, and what lets someone else review your work in Session 29.
+Research teams keep a record of every question, test and decision, including the ones that failed. The record is what lets you count your trials honestly in Session 12, and what lets someone else review your work in Session 31.
 
 1. Create a folder named `research` and a file in it named `journal.md`.
 1. Add the first entry:
@@ -189,6 +203,8 @@ Research teams keep a record of every question, test and decision, including the
     git commit -m "Start the research journal"
     ```
 
+Every session ends with a commit that includes `research`, so the journal's history is part of the project's history. The registry of trials that Session 12 adds lives in the same folder, for the same reason.
+
 Write the expectation before you run the test, every time. Comparing what you expected with what you found is how you learn how optimistic your own guesses are. The same interview summary describes Man AHL asking researchers to predict the live Sharpe ratio of their signals, for the same reason.
 
 ## Sources
@@ -203,10 +219,36 @@ Each talk was found on YouTube and its address confirmed. The note says how its 
 | Russell Korgaonkar, Man AHL | [Optimizing the Research Process](https://www.youtube.com/watch?v=05lb_Un2QsI) (2021) | A third-party summary of the transcript |
 | Ernest Chan | [Financial Machine Learning: A Practitioner's Perspective](https://www.youtube.com/watch?v=BhaJVZNpL4M) | A third-party summary of the transcript |
 | Robert Carver | [Trading Strategies That Are Designed Not Fitted](https://www.youtube.com/watch?v=s2NSlxHq6Bc) (2017) | Title and description only |
-| Quantopian Lecture Series | [p-Hacking and Multiple Comparisons Bias](https://www.youtube.com/watch?v=YiDfbYtgUPc) and [Overfitting](https://www.youtube.com/watch?v=KNCgvjyKrcw) | Description and companion notebook |
+| Quantopian Lecture Series | [p-Hacking and Multiple Comparisons Bias](https://www.youtube.com/watch?v=YiDfbYtgUPc) and [Overfitting](https://www.youtube.com/watch?v=KNCgvjyKrcw) | Title and description only |
 | Patrick Boyle | [What is a Quant Trader?](https://www.youtube.com/watch?v=EBZVtDZw9ug) | A third-party summary of the transcript |
 
 The workshop plan lists the full set of 21 talks and the session each one supports.
+
+## Check your understanding
+
+1. Why does the workshop keep logic in `edgelab` and keep notebooks thin?
+
+    <details><summary>Answer</summary>
+
+    Notebook cells can run in any order and leave a state nobody can reproduce. Code in a module can be tested, and the tests run the same way every time.
+
+    </details>
+
+1. Every test fails when you first run `pytest`. What does that tell you?
+
+    <details><summary>Answer</summary>
+
+    That the modules the tests describe do not exist yet. The tests are the specification. Each session makes its own test file pass.
+
+    </details>
+
+1. Why write down what you expect before you run a test?
+
+    <details><summary>Answer</summary>
+
+    So that you can compare your expectation with the result, and learn how optimistic your guesses are. It also stops you from explaining the result after the fact as if you had expected it.
+
+    </details>
 
 ## Summary
 

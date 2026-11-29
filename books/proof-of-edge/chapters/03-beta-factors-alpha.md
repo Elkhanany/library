@@ -1,6 +1,6 @@
 # Session 3: Beta, factors and alpha
 
-In this session, you run your first factor regressions with statsmodels. You check the method on SPY, where you know what the answer must be. Then you ask how much of Eli Lilly's 2015 to 2025 return was the market and known factors, and how much was left over. Finally, you test a put-selling index, the institutional version of a strategy you already trade, and watch a linear model mismeasure it.
+In this session, you run your first factor regressions with statsmodels. You check the method on SPY, where you know what the answer must be. Then you ask how much of Eli Lilly's 2015 to 2025 return was the market and known factors, and how much was left over. Finally, you test a put-selling index, the institutional version of a strategy you already trade. A straight-line model mismeasures it, and a model with curvature splits its return into the premium it collects and the cost of large moves.
 
 The question for the account: *if a candidate beats SPY, is that skill, or exposure you could buy more cheaply?*
 
@@ -33,9 +33,9 @@ Alpha is defined only relative to the factors in the model. Add a factor that ex
 
 ## Why Newey–West standard errors
 
-Ordinary least squares (OLS) standard errors assume the residuals have constant variance and no correlation over time. Daily returns break both assumptions: volatility clusters, as Session 2 showed. Under those conditions the OLS standard errors are too small, and the t-statistics too large.
+Ordinary least squares (OLS) standard errors assume the residuals have constant variance and no correlation over time. Daily returns break both assumptions: volatility clusters, as Session 2 showed. Under those conditions the OLS standard errors are usually too small, and the t-statistics too large.
 
-The Newey–West estimator corrects the standard errors. statsmodels calls it HAC, short for heteroskedasticity and autocorrelation consistent. It does not change the coefficients. You set how many lags of autocorrelation to allow. A common choice is 5 trading days for daily data and 3 months for monthly data.
+The Newey–West estimator corrects the standard errors. statsmodels calls it HAC, short for heteroskedasticity and autocorrelation consistent. It does not change the coefficients. You set how many lags of autocorrelation to allow. A rule of thumb from Newey and West (1994) is floor(4 × (T/100)^(2/9)) lags for T observations: 8 for the 2,765 trading days in this window. This workshop uses 5 lags for daily data, a trading week, and 3 for monthly data. Exercise 3 shows how much the choice matters.
 
 ## Load the factors
 
@@ -90,9 +90,10 @@ def to_monthly(returns):
     return (1 + returns).resample("ME").prod() - 1
 
 
-def factor_regression(returns, factors, model=CAPM, hac_lags=5):
+def factor_regression(returns, factors, model=CAPM, hac_lags=5, zero_cost=False):
     df = factors.join(returns.rename("ret"), how="inner").dropna()
-    y = df["ret"] - df["rf"]
+    # A long-short spread costs nothing to hold, so it is already an excess return.
+    y = df["ret"] if zero_cost else df["ret"] - df["rf"]
     X = sm.add_constant(df[model])
     return sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": hac_lags})
 
@@ -110,6 +111,8 @@ def summarize(results, periods=252):
 
 The regression is three lines. Everything else is bookkeeping: aligning dates, subtracting the risk-free rate, and annualizing the daily alpha by multiplying by 252. The betas are not annualized, because they are ratios.
 
+The `zero_cost` argument is for a long–short spread, such as the most profitable stocks minus the least profitable. A spread costs nothing to hold: the short side pays for the long side. Its return is already an excess return, so subtracting the risk-free rate again would charge it twice. Session 7 regresses spreads with `zero_cost=True`. The test `test_zero_cost_spread_is_not_charged_the_risk_free_rate` checks that a spread equal to the profitability factor gets an alpha of exactly zero.
+
 To test the module, run:
 
 ```bash
@@ -120,7 +123,7 @@ pytest tests/test_factors.py
 
 ## Check the method on SPY
 
-Before you regress anything interesting, regress something whose answer you know. SPY holds the 500 largest US companies. Its beta to the market should be close to 1, and its alpha close to zero, less its 0.09% annual fee.
+Before you regress anything interesting, regress something whose answer you know. SPY holds the S&P 500: about 500 large US companies, chosen by an index committee. Its beta to the market should be close to 1, and its alpha close to zero, less its 0.09% annual fee.
 
 To run the check, run Step 1 of the notebook:
 
@@ -145,11 +148,11 @@ R-squared: 0.9897  n: 2765
 
 The market explains 98.97% of SPY's daily variance. The alpha is 0.32% a year with a t-statistic of 0.67, and its interval runs from −0.63% to +1.28%: indistinguishable from zero. The method passes.
 
-The beta of 0.964 is not exactly 1, and the interval excludes 1. The French market factor holds every US-listed stock in the CRSP database, weighted by market value. SPY holds only the 500 large companies in the S&P 500, which move slightly less than the whole market. The beta is reporting a real difference between two portfolios, not an error.
+The beta of 0.964 is not exactly 1, and the interval excludes 1. The French market factor holds every US-listed stock in the CRSP database, weighted by market value. SPY holds only the large companies in the S&P 500, which move slightly less than the whole market. The beta is reporting a real difference between two portfolios, not an error.
 
 ## Regress Eli Lilly on one factor, then six
 
-Eli Lilly (LLY) is the company that Part II studies through its financial statements. Over this window, demand for its diabetes and obesity drugs, led by tirzepatide, drove a large rise in its share price.
+Eli Lilly (LLY) is the company that Module II studies through its financial statements. Over this window, demand for its diabetes and obesity drugs, led by tirzepatide, drove a large rise in its share price.
 
 To regress it, run Step 2. The output is similar to the following:
 
@@ -202,7 +205,7 @@ LLY {'systematic': 0.1661, 'idiosyncratic': 0.8339, 'residual_vol_daily': 0.0168
 XBI {'systematic': 0.437, 'idiosyncratic': 0.563, 'residual_vol_daily': 0.0156}
 ```
 
-The market explains 99% of SPY's daily variance, 44% of the biotech ETF XBI's, and 17% of Lilly's. For a single stock, most of the risk is the company's own. Diversification removes that part, as Session 16 shows, which is why markets do not pay a premium for bearing it.
+The market explains 99% of SPY's daily variance, 44% of the biotech ETF XBI's, and 17% of Lilly's. For a single stock, most of the risk is the company's own. Diversification removes that part, as Session 18 shows, which is why markets do not pay a premium for bearing it.
 
 ## Watch a linear model mismeasure a short put
 
@@ -210,7 +213,7 @@ The Cboe S&P 500 PutWrite Index (PUT) sells one-month at-the-money put options o
 
 A short put does not move in a straight line with the market. It gains a fixed premium when the market rises, and loses more and more as the market falls further. A straight-line regression cannot describe that shape, so it blends the premium and the shape into its alpha and beta.
 
-Jack Treynor and Kay Mazuy proposed a fix in 1966: add the squared market return as a second factor.
+In 1966, Jack Treynor and Kay Mazuy added the squared market return as a second factor. They wanted to detect fund managers who timed the market. The same term measures any payoff with curvature:
 
 r − rf = α + β·(r_m − rf) + γ·(r_m − rf)² + ε
 
@@ -224,6 +227,8 @@ def treynor_mazuy(returns, factors, hac_lags=3):
     X = sm.add_constant(df[["mkt_rf", "mkt_rf_sq"]])
     return sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": hac_lags})
 ```
+
+Before you run the next step, write in your journal whether you expect the put-selling index to show a positive alpha against the market, and why.
 
 To compare the two models on monthly returns, run Step 4. The output is similar to the following:
 
@@ -242,24 +247,63 @@ mkt_rf_sq        -1.7356 -2.7167 -2.9878  -0.4834
 
 The CAPM reports no alpha: −0.47% a year, with a t-statistic of −0.24. The Treynor–Mazuy model separates two things the CAPM had netted together:
 
-- A premium of 3.80% a year, with a t-statistic of 2.47.
-- A curvature coefficient of −1.74, with a t-statistic of −2.72: the index loses extra in large market moves.
+- An intercept of 3.80% a year, with a t-statistic of 2.47. It is what the index earned, over its market exposure, in a month when the market did not move: the premium collected for selling the puts.
+- A curvature coefficient of −1.74, with a t-statistic of −2.72. The index loses extra in large market moves, in either direction.
 
-That is the variance risk premium you already harvest, measured: pay for bearing a crash-shaped risk. It is not skill, and it is not free. In a different decade the same strategy can show positive CAPM alpha, or negative, depending on how many large moves the sample happens to contain. The CAPM number tells you which decade you sampled. The curvature term tells you what the strategy is.
+The intercept alone is not what the index earned. To see the whole account, multiply each coefficient by the average of its factor. The three terms then add up to the index's mean excess return. Step 4 prints them:
+
+```
+Where the index's excess return came from, a year
+intercept: premium at a flat market       0.0380
+beta x mean market excess                 0.0658
+curvature x mean squared market excess   -0.0435
+sum: mean excess return                   0.0602
+```
+
+The index earned 6.02% a year over cash. Of that, 6.58% was ordinary market exposure, which a cheaper mix of SPY and Treasury bills would also have earned. The premium added 3.80%. The curvature cost 4.35%: that is the realized cost of being short gamma, paid in the months with large moves. Premium and curvature cost together come to −0.55% a year, close to the CAPM alpha of −0.47%.
+
+So in this decade, selling puts collected a real premium and paid it back in large moves. Net of its market exposure, it earned about nothing. That is the variance risk premium you already trade, seen from the inside. The premium is measurable, and whether it survives depends on how many large moves the sample contains. A calmer decade would show a positive CAPM alpha for the same strategy, and a more violent one a negative alpha. The CAPM number tells you which decade you sampled. The two Treynor–Mazuy terms tell you what the strategy is: a premium paid for bearing crash-shaped risk.
 
 ## Exercises
 
 1. Regress XBI on the six-factor model. Which factor loading surprises you, and what would explain it?
 2. Rerun the Lilly regression on 2015 to 2019 only, then on 2020 to 2025, by slicing the returns. Does the alpha survive in both halves?
-3. Rerun Step 1 with `hac_lags=0`, which gives ordinary standard errors. Which t-statistics change, and by how much?
+3. Rerun Step 1's regression three ways and compare the t-statistics. First, use plain OLS errors, with `sm.OLS(y, X).fit()`. Second, use White's errors, which allow changing variance but no autocorrelation, with `hac_lags=0`. Third, use Newey–West with the rule-of-thumb 8 lags. Which choice moves the market beta's t-statistic most? Which moves the alpha's?
 4. Regress Novo Nordisk (NVO) on the six-factor model. Compare its loadings with Lilly's. Session 9 tests whether the two move together closely enough to trade as a pair.
+5. A beta is an estimate from one window, and it moves. Estimate Lilly's CAPM beta over rolling 252-day windows with `RollingOLS` from `statsmodels.regression.rolling`. How far does it range around the full-sample 0.65? Session 6 needs a beta measured before one date: which window would you trust?
 
 ## Commit your work
 
 ```bash
-git add edgelab tests notebooks
+git add edgelab tests notebooks research
 git commit -m "Session 3: factor regressions, Newey-West errors and Treynor-Mazuy"
 ```
+
+## Check your understanding
+
+1. SPY's beta to the French market factor is 0.964, with an R-squared of 0.99. Why is it not exactly 1?
+
+    <details><summary>Answer</summary>
+
+    The French market factor holds every US-listed stock in CRSP, including small companies. SPY holds only the large companies in the S&P 500. The beta reports a real difference between two portfolios.
+
+    </details>
+
+1. Adding five factors barely changed Lilly's alpha. What does that tell you, and what does it not?
+
+    <details><summary>Answer</summary>
+
+    It says Lilly's run was not mostly a factor tilt. It does not show that the alpha was skill, or that it continues: the interval is wide, and Lilly was chosen after its decade was known.
+
+    </details>
+
+1. How can a put-selling index show no CAPM alpha and still collect a premium?
+
+    <details><summary>Answer</summary>
+
+    A straight-line model nets the premium and the cost of the short put's curvature into one alpha. The Treynor–Mazuy model separates them: a premium of 3.80% a year at a flat market, and a curvature cost of 4.35% a year paid in large moves. In this decade the two nearly cancelled.
+
+    </details>
 
 ## Summary
 
@@ -267,7 +311,7 @@ git commit -m "Session 3: factor regressions, Newey-West errors and Treynor-Mazu
 - Validate a method on a known case first. SPY's beta to the market was 0.964, with 99% of its variance explained and no alpha.
 - Lilly's six-factor alpha was 19.35% a year, with an interval from 3.66% to 35.04%. It was chosen in hindsight, so its t-statistic overstates the evidence.
 - Most of a single stock's risk is its own. The market explained 17% of Lilly's daily variance.
-- A short-put strategy needs a model with curvature. Measured that way, the PUT index earned a 3.80% premium for bearing negative convexity.
+- A short-put strategy needs a model with curvature. Measured that way, the PUT index collected a premium of 3.80% a year and paid 4.35% a year in large moves. Net of its market exposure, it earned about nothing this decade.
 
 ## Next session
 

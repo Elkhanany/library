@@ -39,7 +39,7 @@ for tk in ["SPY", "LLY", "XBI"]:
     print(tk, {k: round(v, 4) for k, v in split.items()})
 
 # %% [markdown]
-# ## Step 4: Fake alpha from an option-like payoff
+# ## Step 4: A short put through a straight line and a curve
 #
 # The Cboe S&P 500 PutWrite Index (^PUT) sells one-month at-the-money SPX
 # puts and holds Treasury bills as collateral.
@@ -54,3 +54,12 @@ print(capm)
 tm = F.treynor_mazuy(monthly_put, monthly_ff)
 print("\nPUT index, Treynor–Mazuy, monthly")
 print(F.summarize(tm, periods=12))
+
+# Each term's average contribution, a year. The terms sum to the mean excess return.
+X = pd.DataFrame(tm.model.exog, columns=tm.model.exog_names)
+parts = X.mean() * tm.params.to_numpy() * 12
+parts.index = ["intercept: premium at a flat market", "beta x mean market excess",
+               "curvature x mean squared market excess"]
+parts["sum: mean excess return"] = parts.sum()
+print("\nWhere the index's excess return came from, a year")
+print(parts)

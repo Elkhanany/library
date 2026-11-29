@@ -43,7 +43,7 @@ def annualized_volatility(returns: pd.Series, periods: int = TRADING_DAYS) -> fl
     """Standard deviation of periodic returns, scaled by the square root of periods.
 
     The square-root scaling assumes returns are uncorrelated from one period to
-    the next. Session 15 tests that assumption.
+    the next. Session 17 tests that assumption.
     """
     return float(returns.std(ddof=1) * np.sqrt(periods))
 

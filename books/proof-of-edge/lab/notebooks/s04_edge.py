@@ -49,14 +49,20 @@ print(pd.Series(S.bootstrap_sharpe(spy, rf, reps=2000, seed=7)))
 # ## Step 3: How long to prove Lilly's alpha?
 
 # %%
-res = F.factor_regression(R.simple_returns(data.load_prices("LLY")["adj_close"]), ff, F.FF5_MOM)
-alpha = res.params["const"] * 252
-te = np.sqrt(res.mse_resid * 252)
-print(pd.Series({"alpha (annual)": alpha, "tracking error": te,
-                 "information ratio": alpha / te,
-                 "years to prove, 1 test": S.years_to_prove(alpha, te),
-                 "years to prove, 20 tests": S.years_to_prove(alpha, te, S.bonferroni_z(20)),
-                 "years in the sample": len(res.resid) / 252}))
+lly = R.simple_returns(data.load_prices("LLY")["adj_close"])
+res = F.factor_regression(lly, ff, F.FF5_MOM)
+active = (lly - spy).dropna()
+measures = {"six-factor alpha": (res.params["const"] * 252, np.sqrt(res.mse_resid * 252)),
+            "return minus SPY": (active.mean() * 252, active.std(ddof=1) * np.sqrt(252))}
+z20 = S.bonferroni_z(20)
+print(pd.DataFrame({name: {
+    "edge (annual)": a, "tracking error": te, "information ratio": a / te,
+    "years, 1 test": S.years_to_prove(a, te),
+    "years, 1 test, 80% power": S.years_to_prove(a, te, power=0.8),
+    "years, 20 tests": S.years_to_prove(a, te, z20),
+    "years, 20 tests, 80% power": S.years_to_prove(a, te, z20, power=0.8),
+} for name, (a, te) in measures.items()}))
+print("Years in the sample:", f"{len(res.resid) / 252:.2f}")
 
 # %% [markdown]
 # ## Step 4: The best of 200 strategies with no edge

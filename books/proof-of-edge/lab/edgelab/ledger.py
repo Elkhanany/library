@@ -91,7 +91,7 @@ class Ledger:
         """The four numbers the workshop keeps apart, one row per line.
 
         For shares, capital used, notional and market exposure are all the
-        market value, and no collateral is posted. Options, added in Session 22,
+        market value, and no collateral is posted. Options, added in Session 23,
         are where the four numbers come apart.
         """
         rows = []
@@ -118,10 +118,17 @@ def buy_and_hold(prices: pd.DataFrame, ticker: str, deposit: float = 100_000.0,
     brokers do for ETFs, and leftover cash stays in the account.
 
     `deposits` maps later dates to extra amounts, each invested at that
-    day's close. Returns the ledger and a daily table of cash, holdings,
-    equity and flow.
+    day's close. A date with no prices raises ValueError instead of being
+    skipped. Returns the ledger and a daily table of cash, holdings, equity
+    and flow.
+
+    Conventions: dividends are credited on the ex-dividend date, not the
+    later payment date, and before any tax.
     """
     extra = {pd.Timestamp(d): a for d, a in (deposits or {}).items()}
+    missing = [d.date() for d in extra if d not in prices.index]
+    if missing:
+        raise ValueError(f"No prices on {missing}: a deposit must fall on a trading day.")
     ledger = Ledger()
     rows = []
     for i, (date, row) in enumerate(prices.iterrows()):

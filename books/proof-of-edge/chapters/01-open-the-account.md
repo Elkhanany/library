@@ -1,5 +1,16 @@
 # Session 1: Open the account
 
+## Module I: what you already own
+
+Module I measures the $100,000 SPY position exactly: what it earned, what it risked, and how sure any estimate of it can be. By the end of the module, Sessions 1 to 4, you can:
+
+- build a ledger that reconciles to a library's adjusted prices within a stated tolerance;
+- explain the difference between arithmetic and compound returns, and compute the volatility drag;
+- fit a factor regression with Newey–West errors, and say what its alpha is relative to;
+- compute a Sharpe ratio's standard error, and the years needed to prove an alpha.
+
+The module closes with a checkpoint project at the end of Session 4.
+
 In this session, you open the workshop's running account: $100,000 in the SPDR S&P 500 ETF Trust (SPY), bought at the close on January 2, 2015. You build the ledger that records every deposit, trade and dividend. You compute the account's returns from that ledger. Then you check your numbers against the adjusted prices that Yahoo Finance publishes.
 
 Every later session compares a candidate strategy with this account. If the account's numbers are wrong, every comparison after it is wrong too.
@@ -28,9 +39,9 @@ The ledger is also where later sessions add short options, margin and collateral
 
 ## Load prices and dividends
 
-Yahoo Finance reports two prices for each day. The `close` is the price you could have traded at. The `adj_close` is a series that Yahoo adjusts backward for every dividend and split, so that its percentage changes include the dividends. Dividends themselves appear on their ex-dividend date: the first day a buyer of the shares no longer receives that payment.
+Yahoo Finance reports two prices for each day. The `close` is the closing price, adjusted for splits but not for dividends. SPY did not split in this window, so its `close` is the price you could have traded at. For a stock that split, such as NVIDIA, the `close` before the split is not the price on the screen that day. Session 10 rebuilds those printed prices. The `adj_close` is a series that Yahoo adjusts backward for every dividend and split, so that its percentage changes include the dividends. Dividends themselves appear on their ex-dividend date: the first day a buyer of the shares no longer receives that payment.
 
-Write `edgelab/data.py`. The function downloads once, saves a CSV file, and reads that file on every later run. A cache matters for two reasons: the workshop runs offline after the first download, and your numbers stay the same even if Yahoo revises its history.
+Write `edgelab/data.py`. The function downloads once, saves a CSV file, and reads that file on every later run. A cache matters for two reasons. The workshop runs offline after the first download. Your numbers also stay the same if Yahoo revises its history. `cache_dir` finds the project's `data/cache` folder from the location of `data.py` itself. A notebook that runs from `notebooks/` therefore reads the same cache as one that runs from the project folder, instead of downloading a second copy.
 
 ```python
 import os
@@ -44,7 +55,9 @@ PRICE_COLUMNS = ["open", "high", "low", "close", "adj_close", "dividends", "volu
 
 
 def cache_dir() -> Path:
-    path = Path(os.environ.get("EDGELAB_CACHE", "data/cache"))
+    # The project's data/cache folder, wherever a notebook runs from.
+    default = Path(__file__).resolve().parents[1] / "data" / "cache"
+    path = Path(os.environ.get("EDGELAB_CACHE", default))
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -94,7 +107,9 @@ Trading days: 2766
 Dividends paid: 44
 ```
 
-The adjusted close is about 18% below the close on the first day. That gap is 11 years of dividends, folded back into the old prices.
+The adjusted close is about 18% below the close on the first day. That gap is every dividend paid between that day and the day of the download, folded back into the old prices. It even includes dividends paid after 2025: this workshop's cache was downloaded in November 2026, and on December 31, 2025, its adjusted close is 0.8% below the close.
+
+Yahoo adjusts the whole history again after every new dividend. So the level of `adj_close` depends on the day you download it, while its percentage changes do not, apart from rounding. Two downloads made on different days therefore do not splice: joining them leaves a false jump where they meet. The cache freezes one download for that reason.
 
 ## Write the ledger
 
@@ -169,7 +184,7 @@ class Ledger:
 
 The `exposures` method reports four numbers for each line. The last section of this session explains them.
 
-The `buy` method raises an error instead of letting cash go negative. A ledger that silently borrows produces returns from money you never had. Session 18 adds borrowing on purpose, with its cost.
+The `buy` method raises an error instead of letting cash go negative. A ledger that silently borrows produces returns from money you never had. Session 20 adds borrowing on purpose, with its cost.
 
 Next, add a function to `edgelab/ledger.py` that runs an account through a price history. On the first day it deposits and buys at the close. On each ex-dividend date it credits the dividend and buys more shares with the cash. With `fractional=False` it buys whole shares only, as most brokers do for ETF purchases, and the remainder stays as cash.
 
@@ -177,6 +192,9 @@ Next, add a function to `edgelab/ledger.py` that runs an account through a price
 def buy_and_hold(prices, ticker, deposit=100_000.0, reinvest=True,
                  fractional=False, fee=0.0, deposits=None):
     extra = {pd.Timestamp(d): a for d, a in (deposits or {}).items()}
+    missing = [d.date() for d in extra if d not in prices.index]
+    if missing:
+        raise ValueError(f"No prices on {missing}: a deposit must fall on a trading day.")
     ledger = Ledger()
     rows = []
     for i, (date, row) in enumerate(prices.iterrows()):
@@ -207,6 +225,10 @@ def _invest(ledger, date, ticker, price, fractional, fee):
 ```
 
 The `deposits` argument adds money on later dates. You use it in the exercise at the end of this session.
+
+The check at the top of the function came from a review, not from the first draft. The first version skipped any deposit dated on a day with no prices, such as a Sunday: the money vanished, and no error was raised. Now such a date raises an error, and `test_deposit_must_fall_on_a_trading_day` keeps it that way.
+
+The function makes two simplifications, and both are conventions you should know. It credits each dividend on the ex-dividend date and reinvests it at that day's close. SPY actually pays about six weeks later, so a real account holds a little less stock for those weeks. It also ignores tax. In a taxable account, each dividend is taxed in the year it is paid, which a later exercise measures. Every return in this workshop is before tax, with dividends on the ex-date: the same convention as Yahoo's adjusted close.
 
 To test the ledger, run:
 
@@ -340,7 +362,7 @@ The definitions behind them:
 - **Compound annual growth rate (CAGR)** is the constant yearly rate that turns the first value into the last over the same calendar time.
 - **Time-weighted return** chains each day's growth and removes the effect of deposits and withdrawals. A deposit made at the close of day t is subtracted before that day's growth is computed. It measures the strategy.
 - **Money-weighted return** is the internal rate of return of your own cash flows. It solves V_final = Σ F_i (1 + r)^(years from F_i to the end). It measures what you earned, including when you chose to add money.
-- **Annualized volatility** multiplies the daily standard deviation by √252. That scaling assumes one day's return tells you nothing about the next. Session 15 tests the assumption.
+- **Annualized volatility** multiplies the daily standard deviation by √252. That scaling assumes one day's return tells you nothing about the next. Session 17 tests the assumption.
 - **Drawdown** is the fall from the highest value reached so far. The maximum drawdown is the worst of them.
 
 To summarize the account, run Step 4. The output is similar to the following:
@@ -378,9 +400,9 @@ SPY, 585 shares 398,923.1900 398,923.1900      0.0000 398,923.1900
 cash                525.5895       0.0000      0.0000       0.0000
 ```
 
-For shares bought with cash, the capital used, the notional value and the market exposure are the same number, and no collateral is posted. They come apart in Session 22, when the account writes a put option against these shares. The option uses no capital, adds notional exposure, requires collateral, and adds market exposure that grows as the market falls. Keeping four columns from the first day means that overlay has somewhere honest to go.
+For shares bought with cash, the capital used, the notional value and the market exposure are the same number, and no collateral is posted. They come apart in Session 23, when the account sells put options on the S&P 500. A short put brings in a premium instead of spending cash. It adds notional exposure equal to the strike times the contract size. It requires collateral: the whole strike for a cash-secured put, or a fraction of it on margin. It also adds market exposure that grows as the market falls. Keeping four columns from the first day means that overlay has somewhere honest to go.
 
-## Exercise: add $20,000 at the March 2020 low
+## Worked exercise: add $20,000 at the March 2020 low
 
 Suppose you had added $20,000 at the close on March 23, 2020, the day of the worst drawdown. Before you run it, predict which of the two returns changes, and in which direction.
 
@@ -404,14 +426,46 @@ The time-weighted return barely moves: 299.75% against 299.45%. The small differ
 
 So the two measures answer different questions. To compare strategies, report the time-weighted return: it does not reward the timing of deposits. To tell an investor what they earned, report the money-weighted return.
 
+## Exercises
+
+1. Measure the dividend tax. Before you run it, write in your journal how many percentage points of growth a 15% tax on dividends will cost over 11 years. Then run the account on `spy.assign(dividends=spy["dividends"] * 0.85)`, which reinvests only what is left after tax, and compare its total return with the untaxed account's.
+2. Try `deposits={"2020-03-22": 20_000}`, a Sunday. Read the error, then move the deposit to the next trading day.
+3. Run the account on QQQ instead of SPY. Does the known-answer check against Yahoo's adjusted close still pass your tolerance?
+
 ## Commit your work
 
 A research project is a history of decisions. Version control is how quant teams keep that history. To save this session's work, run:
 
 ```bash
-git add edgelab tests notebooks
+git add edgelab tests notebooks research
 git commit -m "Session 1: ledger, returns and the known-answer check"
 ```
+
+## Check your understanding
+
+1. Your fractional-share ledger and Yahoo's adjusted close differ by 0.34 percentage points over 11 years. Is that a bug?
+
+    <details><summary>Answer</summary>
+
+    No. On an ex-dividend date the ledger's return is (C_ex + D) / C_prev and Yahoo's adjustment implies C_ex / (C_prev − D). The two agree when the price falls by exactly the dividend, and the gap is inside the tolerance set in advance.
+
+    </details>
+
+1. You add money just before a strong rally. Which return rises: time-weighted or money-weighted?
+
+    <details><summary>Answer</summary>
+
+    The money-weighted return. The time-weighted return removes the effect of deposits, so it measures the strategy, not the timing of your money.
+
+    </details>
+
+1. Why does the ledger refuse to buy with cash it does not have?
+
+    <details><summary>Answer</summary>
+
+    A ledger that borrows silently produces returns from money you never had. Borrowing must be explicit, with its cost, which Session 20 adds.
+
+    </details>
 
 ## Summary
 

@@ -7,6 +7,16 @@ Session 1: data, ledger, returns
 Session 2: simulate
 Session 3: factors
 Session 4: stats
+Session 5: fundamentals
+Session 6: valuation, events
+Session 7: factor_research
+Session 8: signals
+Session 9: pairs
+Session 10: pit (and data.load_many)
+Session 11: costs
+Session 12: registry
+Session 13: validation
+Session 14: audit
 """
 
 __version__ = "0.1.0"
@@ -15,3 +25,7 @@ __version__ = "0.1.0"
 # from this window, so your results match the guides.
 START = "2015-01-01"
 END = "2025-12-31"
+
+# Data from this date on is sealed: held back, unseen, for one final test in
+# Session 31. A holdout must be a fixed date, enforced in code.
+SEALED_FROM = "2026-01-01"

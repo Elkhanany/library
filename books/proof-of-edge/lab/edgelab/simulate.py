@@ -61,10 +61,15 @@ def percentile_bands(paths: np.ndarray, q=(10, 50, 90)) -> pd.DataFrame:
     return pd.DataFrame(np.percentile(paths, q, axis=0).T, columns=[f"p{x}" for x in q])
 
 
-def leveraged(returns: pd.Series, leverage: float, annual_cost: float = 0.0,
+def leveraged(returns: pd.Series, leverage: float, rf=0.0, annual_cost: float = 0.0,
               periods: int = TRADING_DAYS) -> pd.Series:
     """Daily returns of a fund that resets to `leverage` times exposure every day.
 
-    `annual_cost` covers fees and borrowing, spread evenly across days.
+    The fund borrows the fraction `leverage - 1` of its capital and pays the
+    daily risk-free rate `rf` on it, a number or a daily Series such as
+    data.load_factors()["rf"]. `annual_cost` covers fees and any spread over
+    the risk-free rate, spread evenly across days.
     """
-    return leverage * returns - annual_cost / periods
+    if isinstance(rf, pd.Series):
+        rf = rf.reindex(returns.index).fillna(0.0)
+    return leverage * returns - (leverage - 1) * rf - annual_cost / periods

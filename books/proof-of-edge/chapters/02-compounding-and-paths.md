@@ -77,13 +77,13 @@ The CAGR of 13.43% is the same growth in different units. A log growth of 12.63%
 
 ## See the drag under leverage
 
-A daily-reset leveraged fund multiplies each day's return by L. Its mean rises by L, but its variance rises by L², so:
+A daily-reset leveraged fund holds L times its capital in the market every day. It borrows the extra L − 1 and pays interest on it, at about the risk-free rate r_f. So its daily return is L·r_t − (L − 1)·r_f. Its annual mean is r_f + L·(μ − r_f), and its variance is L²·σ², so:
 
-g_L ≈ L·μ − L²·σ²/2
+g_L ≈ r_f + L·(μ − r_f) − L²·σ²/2
 
-At 2× leverage the mean doubles and the drag quadruples. At 3×, the mean triples and the drag rises ninefold. The growth rate peaks at L = μ/σ² and then falls. Session 18 shows that this peak is the Kelly leverage, and why you should stay well below it.
+The mean excess return rises in proportion to L, and the drag in proportion to L². At 2× leverage the drag quadruples. At 3×, it rises ninefold. The growth rate peaks at L* = (μ − r_f)/σ² and then falls. Session 20 shows that this peak is the Kelly leverage, and why you should stay well below it.
 
-Write `edgelab/simulate.py` and start it with the leverage function:
+Write `edgelab/simulate.py` and start it with the leverage function. The `rf` argument takes the daily risk-free rate, as a number or as a daily series:
 
 ```python
 import numpy as np
@@ -91,22 +91,27 @@ import pandas as pd
 from arch.bootstrap import StationaryBootstrap, optimal_block_length
 
 
-def leveraged(returns, leverage, annual_cost=0.0, periods=252):
-    return leverage * returns - annual_cost / periods
+def leveraged(returns, leverage, rf=0.0, annual_cost=0.0, periods=252):
+    if isinstance(rf, pd.Series):
+        rf = rf.reindex(returns.index).fillna(0.0)
+    return leverage * returns - (leverage - 1) * rf - annual_cost / periods
 ```
 
-To compare 1×, 2× and 3× versions of the account, run Step 2. The output is similar to the following:
+Step 2 borrows at 2% a year. That is close to the average of the risk-free rate over the window, 2.00%, which Session 3 downloads day by day from the French data library. To compare 1×, 2× and 3× versions of the account, run Step 2. The output is similar to the following:
 
 ```
     arithmetic  log_growth   drag  max_drawdown
 1x      0.1422      0.1263 0.0159      -0.3372
-2x      0.2844      0.2205 0.0639      -0.5876
-3x      0.4266      0.2818 0.1447      -0.7613
+2x      0.2644      0.2005 0.0639      -0.5884
+3x      0.3866      0.2418 0.1447      -0.7622
+Growth-maximizing leverage, (mu - r) / sigma^2: 3.86
 ```
 
-The arithmetic mean triples at 3×. The growth rate rises from 12.63% to only 28.18%, because the drag rises from 1.59 to 14.47 points, which is 9.1 times as much. The maximum drawdown reaches 76%.
+The arithmetic mean rises from 14.22% to 38.66% at 3×. That is a little less than triple, because the borrowed money paid 2% a year. The growth rate rises from 12.63% to only 24.18%, because the drag rises from 1.59 to 14.47 points, which is 9.1 times as much. The maximum drawdown reaches 76%.
 
-These leveraged series pay nothing for borrowing or fees, with `annual_cost` left at zero. A real leveraged ETF pays both, so it grows more slowly than this.
+The growth-maximizing leverage was (0.1422 − 0.0200)/0.1779² = 3.86. With free borrowing it would have been μ/σ² = 4.49. Financing matters even at a low rate: it is paid on every borrowed dollar, every day.
+
+These series pay the risk-free rate on borrowed money, but no fees. A real leveraged ETF also pays fees, and usually a spread above the risk-free rate on its swaps, so it grows more slowly still.
 
 ## Count the extreme days
 
@@ -196,18 +201,21 @@ pytest tests/test_simulate.py
 
 One test is worth reading. `test_gbm_growth_is_mu_minus_half_variance` simulates 4,000 years of GBM and checks that the measured growth matches μ − σ²/2. It is the same known-answer habit as in Session 1, applied to a model.
 
+For GBM, you can also check the simulation against a formula. The log of ten-year wealth is normal, with mean (μ − σ²/2)·T and standard deviation σ·√T, so every percentile has a closed form. Step 4 prints it in a third column.
+
 To simulate 2,000 ten-year histories each way, starting from $100,000, run Step 4. The output is similar to the following:
 
 ```
 Block length chosen by arch: 14.9 days
-        bootstrap          GBM
-mean 397,183.7358 424,458.5961
-5%   157,501.9737 138,071.1849
-50%  354,919.4883 368,522.4173
-95%  773,652.9064 900,168.3773
+        bootstrap          GBM  GBM formula
+mean 397,183.7358 424,458.5961 414,483.8572
+5%   157,501.9737 138,071.1849 140,228.5083
+50%  354,919.4883 368,522.4173 353,805.5445
+95%  773,652.9064 900,168.3773 892,674.1419
 Share of paths below $100,000 after 10 years:
-bootstrap   0.0075
-GBM         0.0125
+bootstrap     0.0075
+GBM           0.0125
+GBM formula   0.0124
 ```
 
 ## Read the distribution, not the average
@@ -216,31 +224,81 @@ Four things stand out:
 
 - **The mean is not the typical outcome.** In the bootstrap, the mean ending value is $397,184 and the median is $354,919. A few very good paths pull the mean up. Half of all investors in this simulation end below $354,919.
 - **The spread is wide.** The middle 90% of paths ends between $157,502 and $773,653: a factor of almost 5 from the same strategy and the same kind of returns.
-- **The two methods disagree in the tails.** GBM's 95th percentile is $900,168 against the bootstrap's $773,653. GBM treats each day as independent and normal, while the bootstrap keeps the real decade's clusters and crashes.
+- **The simulation matches its formula, within sampling error.** The GBM column misses the formula column by a few percent, because 2,000 paths are not infinitely many. Exercise 4 measures how much the percentiles move with the seed.
+- **The bootstrap is narrower on both sides.** Its 5th percentile is $157,502 against the formula's $140,229, and its 95th is $773,653 against $892,674. Step 5 explains why.
 - **The bootstrap is not a forecast.** It resamples 2015 to 2025, a decade in which the account compounded at 13.4% a year. Every path inherits that decade's average. A bootstrap cannot show you a future that is better or worse on average than its sample. It shows you how luck spreads around that sample.
 
 The last point is the one practitioners repeat most often. A simulation answers "what if the next decade looked like this one, reshuffled?" It does not answer "what will the next decade look like?"
 
+## Why the bootstrap is narrower
+
+Before you run the next step, write in your journal why you expect the bootstrap's range to be narrower than GBM's. Fat tails are the obvious guess. They cannot be the answer: the bootstrap is narrower at the top as well as the bottom. Over 2,520 days, the sum of daily returns is close to normal even when each day is not.
+
+Run Step 5. The output is similar to the following:
+
+```
+Standard deviation of 10-year log growth:
+bootstrap     0.4833
+GBM           0.5678
+GBM formula   0.5626
+Lag-1 autocorrelation of daily returns: -0.122
+The same, without February 15 to May 31, 2020: -0.034
+Variance ratio over 15 days: 0.814
+```
+
+The bootstrap's 10-year log growth has a standard deviation of 0.483, against 0.563 by the GBM formula. The cause is autocorrelation. SPY's daily returns had a lag-1 autocorrelation of −0.12: a large move tended to be partly reversed the next day. Most of it came from the spring of 2020, when large falls and large rebounds alternated. Without those weeks, the autocorrelation is −0.03.
+
+The **variance ratio** measures the effect over a longer horizon. It divides the variance of 15-day returns by 15 times the variance of daily returns, and equals 1 when days are independent. Here it is 0.81. The bootstrap keeps that pattern inside its blocks, which average 14.9 days. GBM assumes independent days, so it adds up daily variances and overstates the spread over ten years. Session 8 uses the variance ratio again, as a test for trends.
+
 ## Exercises
 
-1. Set `annual_cost` to 0.01 in Step 2, about what a leveraged ETF charges in fees, and rerun. How much growth does 3× leverage keep?
-2. Find the leverage that maximizes `log_growth` for the account by trying values from 1 to 6. Compare it with μ/σ² from Step 1. Why do they differ slightly?
-3. Change the bootstrap seed three times. How much do the 5th and 95th percentiles move? That movement is the simulation's own sampling error.
-4. Rerun Step 4 with `block=1`, which turns the stationary bootstrap into a plain one. Which percentile changes most, and why?
+1. Set `annual_cost` to 0.01 in Step 2, about what a leveraged ETF charges in fees on top of its financing, and rerun. How much growth does 3× leverage keep?
+2. After Session 3, rerun Step 2 with the daily rate, `rf=data.load_factors()["rf"]`, which was near zero from 2015 to 2017 and in 2021, and near 5% from 2023 to 2025. Does the timing of the rate change the growth at 3×, or only its average?
+3. Find the leverage that maximizes `log_growth` for the account by trying values from 1 to 6. Compare it with (μ − r_f)/σ² from Step 2. Why do they differ?
+4. Change the bootstrap seed three times. How much do the 5th and 95th percentiles move? That movement is the simulation's own sampling error.
+5. Rerun Step 4 with `block=1`, which turns the stationary bootstrap into a plain one. Which percentile changes most, and why? Use Step 5 to explain it.
 
 ## Commit your work
 
 ```bash
-git add edgelab tests notebooks
+git add edgelab tests notebooks research
 git commit -m "Session 2: growth decomposition, leverage and simulated paths"
 ```
+
+## Check your understanding
+
+1. A position's annualized mean return is 14.22% and its volatility 17.79%. About what does it compound at?
+
+    <details><summary>Answer</summary>
+
+    μ − σ²/2 = 0.1422 − 0.1779²/2 = 0.1422 − 0.0158 = 12.64% a year in log terms.
+
+    </details>
+
+1. A fund triples its daily exposure. By how much does its volatility drag grow?
+
+    <details><summary>Answer</summary>
+
+    By L² = 9 times, while its mean return only triples.
+
+    </details>
+
+1. Why can a bootstrap of 2015 to 2025 not forecast the next decade?
+
+    <details><summary>Answer</summary>
+
+    Every path it draws is built from that decade's days, so every path inherits that decade's average. It shows how luck spreads around the sample, not a different future.
+
+    </details>
 
 ## Summary
 
 - Growth is the mean log return, about μ − σ²/2. For the account, 14.22% average became 12.63% growth.
-- Leverage multiplies the mean by L and the drag by L². At 3×, the drag was 14.47 points a year, with a 76% drawdown, before any borrowing cost.
+- Leverage multiplies the mean excess return by L and the drag by L². At 3×, borrowing at 2% a year, the account would have grown 24.18% a year against 12.63%, with a drag of 14.47 points and a 76% drawdown.
+- The growth-maximizing leverage is (μ − r_f)/σ²: 3.86 for this decade, at a borrowing rate of 2%.
 - The account had 10 days beyond 5 standard deviations in 11 years. The normal distribution expects one about every 7,000 years.
 - Ten-year outcomes for the same account span a factor of almost 5 between the 5th and 95th percentiles.
+- The bootstrap's range is narrower than GBM's because SPY's daily returns were negatively autocorrelated: a variance ratio of 0.81 over 15 days.
 - A bootstrap shows how luck spreads around its sample. It does not forecast.
 
 ## Next session

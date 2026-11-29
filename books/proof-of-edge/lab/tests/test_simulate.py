@@ -32,3 +32,11 @@ def test_leverage_decays_in_a_choppy_market():
     r = pd.Series([0.10, -0.10])
     assert (1 + leveraged(r, 2)).prod() == pytest.approx(1.2 * 0.8)
     assert (1 + leveraged(r, 2)).prod() < (1 + r).prod()
+
+
+def test_leverage_pays_interest_on_the_borrowed_part():
+    r = pd.Series([0.01, 0.01])
+    rf = pd.Series([0.0002, 0.0002])
+    # 3x borrows 2 units at the risk-free rate; 1x borrows nothing.
+    assert leveraged(r, 3, rf).iloc[0] == pytest.approx(0.03 - 2 * 0.0002)
+    assert leveraged(r, 1, rf).iloc[0] == pytest.approx(0.01)

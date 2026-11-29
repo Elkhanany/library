@@ -22,7 +22,7 @@ def to_monthly(returns: pd.Series | pd.DataFrame):
 
 
 def factor_regression(returns: pd.Series, factors: pd.DataFrame,
-                      model: list[str] = CAPM, hac_lags: int = 5):
+                      model: list[str] = CAPM, hac_lags: int = 5, zero_cost: bool = False):
     """Regress excess returns on factor returns, with Newey–West standard errors.
 
     `returns` are the asset's simple returns. `factors` comes from
@@ -30,11 +30,14 @@ def factor_regression(returns: pd.Series, factors: pd.DataFrame,
 
         r - rf = alpha + sum(beta_k * factor_k) + error.
 
+    Set `zero_cost=True` for a long–short spread, which costs nothing to hold
+    and is already an excess return: rf is then not subtracted.
+
     Newey–West (HAC) errors allow for heteroskedasticity and autocorrelation
     up to `hac_lags` periods. Returns a fitted statsmodels results object.
     """
     df = factors.join(returns.rename("ret"), how="inner").dropna()
-    y = df["ret"] - df["rf"]
+    y = df["ret"] if zero_cost else df["ret"] - df["rf"]
     X = sm.add_constant(df[model])
     return sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": hac_lags})
 
