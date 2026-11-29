@@ -56,8 +56,8 @@ Every output quoted in a session guide comes from running its notebook on the fi
 EDGAR_IDENTITY="Your Name you@example.com" python books/proof-of-edge/tools/checkguides.py
 ```
 
-- **Outputs.** Every line of every output block in a guide appears in a fresh run of its notebook. For Sessions 1 to 14, that is 386 lines.
-- **Listings.** A project built only from the code listings in the guides, as a participant builds it, passes all 60 tests and runs all 14 notebooks.
+- **Outputs.** Every line of every output block in a guide appears in a fresh run of its notebook. For Sessions 1 to 14, that is 519 lines.
+- **Listings.** A project built only from the code listings in the guides, as a participant builds it, passes all 84 tests and runs all 14 notebooks.
 
 The listings check depends on one writing rule: the sentence before each module listing names the file it belongs in, for example `edgelab/signals.py`.
 
