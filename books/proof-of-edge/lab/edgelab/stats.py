@@ -91,3 +91,52 @@ def years_to_prove(alpha: float, tracking_error: float, z: float = 1.96,
     length would still miss it. Use power=0.8 for the usual design standard.
     """
     return ((z + st.norm.ppf(power)) * tracking_error / alpha) ** 2
+
+
+# Session 17: autocorrelation and the √T rule
+
+def lo_sharpe(returns: pd.Series, rf=0.0, periods: int = 12, lags: int | None = None) -> dict:
+    """The annual Sharpe ratio with Lo's (2002) correction for autocorrelation.
+
+    The usual annual Sharpe ratio multiplies the per-period ratio by √q, where
+    q = `periods`. That assumes no autocorrelation. Lo replaces √q with
+
+        η(q) = q / sqrt(q + 2 Σ_{k=1}^{q−1} (q − k) ρ_k),
+
+    where ρ_k is the k-th autocorrelation. Positive autocorrelation makes the
+    usual figure too high, negative too low. `lags` limits the sum to the
+    first few autocorrelations, which are the best measured.
+    """
+    from statsmodels.tsa.stattools import acf
+
+    ex = _excess(returns, rf)
+    q = periods
+    k_max = q - 1 if lags is None else min(lags, q - 1)
+    rho = acf(ex.to_numpy(), nlags=k_max, fft=False)[1:]
+    eta = q / np.sqrt(q + 2 * sum((q - k) * rho[k - 1] for k in range(1, k_max + 1)))
+    per_period = ex.mean() / ex.std(ddof=1)
+    return {"usual": float(per_period * np.sqrt(q)), "Lo-adjusted": float(per_period * eta),
+            "scale used": float(np.sqrt(q)), "scale corrected": float(eta)}
+
+
+def vol_scaling(returns: pd.Series, horizons=(1, 5, 21, 63), periods: int = TRADING_DAYS) -> pd.DataFrame:
+    """Does volatility grow with √T? Annualized volatility measured at several horizons.
+
+    For each horizon h, returns are summed over non-overlapping blocks of h
+    periods and annualized with √(periods / h). If returns are independent,
+    every horizon gives the same figure. The variance ratio is the squared
+    ratio to the one-period figure, and its p-value is arch's Lo–MacKinlay
+    test, robust to changing volatility.
+    """
+    from arch.unitroot import VarianceRatio
+
+    logr = np.log1p(returns.dropna())
+    base = logr.std(ddof=1) * np.sqrt(periods)
+    rows = {}
+    for h in horizons:
+        blocks = logr.groupby(np.arange(len(logr)) // h).sum()
+        blocks = blocks.iloc[:-1] if len(logr) % h else blocks
+        vol = blocks.std(ddof=1) * np.sqrt(periods / h)
+        p = np.nan if h == 1 else float(VarianceRatio(logr.cumsum().to_numpy(), lags=h).pvalue)
+        rows[h] = {"annualized vol": vol, "variance ratio": (vol / base) ** 2, "p-value": p}
+    return pd.DataFrame(rows).T.rename_axis("horizon")
