@@ -17,6 +17,12 @@ Session 11: costs
 Session 12: registry
 Session 13: validation
 Session 14: audit
+Session 15: rates
+Session 16: positions
+Session 17: risk (value at risk and expected shortfall) and stats additions
+Session 18: risk (volatility forecasts, covariance and risk models)
+Session 19: allocation
+Session 20: sizing
 """
 
 __version__ = "0.1.0"
