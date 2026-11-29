@@ -1,0 +1,38 @@
+"""Known-answer and coverage tests for the statistics module."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from edgelab.stats import (bonferroni_z, breakeven_win_rate, expected_value,
+                           sharpe, sharpe_standard_error, years_to_prove)
+
+
+def test_expected_value_and_breakeven():
+    assert expected_value(0.55, 1.2, 1.0) == pytest.approx(0.21)
+    assert breakeven_win_rate(1.2, 1.0) == pytest.approx(1 / 2.2)
+    assert expected_value(breakeven_win_rate(1.2, 1.0, 0.05), 1.2, 1.0, 0.05) == pytest.approx(0)
+
+
+def test_sharpe_formula():
+    r = pd.Series([0.01, -0.005] * 50)
+    expected = r.mean() / r.std(ddof=1) * np.sqrt(252)
+    assert sharpe(r) == pytest.approx(expected)
+
+
+def test_standard_error_covers_truth():
+    # 300 samples of 4 years of normal daily returns with a true Sharpe of 1.
+    rng = np.random.default_rng(0)
+    true_sr, n = 1.0, 1008
+    mu, sigma = true_sr * 0.16 / 252, 0.16 / np.sqrt(252)
+    hits = 0
+    for _ in range(300):
+        r = pd.Series(rng.normal(mu, sigma, n))
+        hits += abs(sharpe(r) - true_sr) < 1.96 * sharpe_standard_error(r)
+    assert 0.90 <= hits / 300 <= 0.99
+
+
+def test_years_to_prove_and_bonferroni():
+    assert bonferroni_z(1) == pytest.approx(1.959964, abs=1e-5)
+    assert years_to_prove(0.04, 0.08) == pytest.approx((1.959964 * 2) ** 2, rel=1e-4)
+    assert bonferroni_z(20) > bonferroni_z(1)
