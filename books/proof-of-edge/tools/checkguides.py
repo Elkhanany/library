@@ -35,8 +35,11 @@ VERB = re.compile(r"\b(write|add|create|start)\b", re.I)
 def sessions() -> list[tuple[Path, Path]]:
     """(guide, notebook) pairs for every session that has a notebook."""
     pairs = []
+    only = os.environ.get("CHECK_SESSIONS")  # for example "06,07" to check two sessions
     for guide in sorted(CHAPTERS.glob("[0-9][0-9]-*.md")):
         nb = sorted((LAB / "notebooks").glob(f"s{guide.name[:2]}_*.py"))
+        if only and guide.name[:2] not in only.split(","):
+            continue
         if nb:
             pairs.append((guide, nb[0]))
     return pairs

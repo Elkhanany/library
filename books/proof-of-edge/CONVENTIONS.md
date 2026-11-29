@@ -26,7 +26,7 @@ The Google developer documentation style guide is the base layer. The library's 
 5. Sections that each write part of a module, test it, and run a notebook step, with the output shown as "The output is similar to the following".
 6. What the result means for the account.
 7. **Exercises**, each changing one assumption.
-8. **Commit your work**, with the Git command.
+8. **Commit your work**, with the Git command: `git add edgelab tests notebooks research`. The `research` folder holds the journal, the candidates and the trial registry, so it is committed every time.
 9. **Check your understanding**: three questions, each with its answer inside a `<details>` element so it stays hidden until opened.
 10. **Summary**, as a list of findings with their numbers.
 11. **Module checkpoint**, in the last session of a module only.
@@ -46,4 +46,6 @@ The first session of each module opens with a short section stating the module's
 - **When a test finds a bug, keep the story.** Session 2's block-length guard, Session 3's date conversion and Session 8's excess-return fix all came from failures, and the guides say so.
 - **Name the file before every module listing.** The sentence before a listing says which file it goes in, such as "Add the function to `edgelab/signals.py`:". `tools/checkguides.py` builds a participant's project from those sentences.
 - **Pin versions and freeze public data.** `lab/constraints.txt` records the versions every output was produced with; `lab/snapshots/` holds public data that changes over time, with its source and licence.
-- **Respect the date of every input.** A valuation or backtest on a date uses only data public by that date. Session 6 values Lilly on the 10-K's filing date with a beta estimated from earlier returns.
+- **Respect the date of every input.** A valuation or backtest on a date uses only data public by that date. Session 6 values Lilly on the 10-K's filing date with a beta estimated from earlier returns, and dates each earnings release by the minute EDGAR accepted it.
+- **Benchmark against the passive version, not only cash.** A candidate's edge is what it adds over holding the same assets without its signal. Candidate B is judged against the same five ETFs held long with the same volatility scaling.
+- **Keep the sealed data sealed.** Prices after `edgelab.END` are held back for one final test in Session 31. `data.load_prices` refuses them until then.

@@ -117,18 +117,19 @@ Each module has a goal, objectives you can check, what you build, and a checkpoi
 
 - read a company's statements from SEC filings and check that they tie together;
 - value a company on its filing date, and solve for the growth its price requires;
+- measure how fast a price absorbs news, with an event study timed by the filing's acceptance;
 - test a fundamental factor on survivorship-free sorted portfolios;
 - test technical signals as statistical features, with no look-ahead;
 - test two prices for cointegration before trading their spread.
 
-**You build:** `fundamentals`, `valuation`, `factor_research`, `signals`, `pairs`.
+**You build:** `fundamentals`, `valuation`, `events`, `factor_research`, `signals`, `pairs`.
 
 **Checkpoint:** write one new hypothesis of your own, in the form Module II uses: the hypothesis, the data that tests it, the benchmark, and the result that would reject it. Commit it before testing it.
 
 | Session | Title | Status |
 |---|---|---|
 | 5 | Read a business through its filings | Drafted |
-| 6 | Discounting and the expectations in a price | Drafted |
+| 6 | Discounting and the expectations in a price, with an event study of earnings releases | Drafted |
 | 7 | Fundamental factors | Drafted |
 | 8 | Technical signals as time-series features | Drafted |
 | 9 | Cointegration and pairs (the Kalman filter section is an optional deep dive) | Drafted |
@@ -143,6 +144,8 @@ Each module has a goal, objectives you can check, what you build, and a checkpoi
 - reconcile two backtest engines, charge realistic costs and estimate capacity;
 - keep a trial registry, and use SPA, StepM, the deflated Sharpe ratio and PBO to judge a search;
 - run walk-forward and combinatorial purged cross-validation, and update an estimate with a prior;
+- judge a candidate against its passive version as well as cash, and compute how long a track record must be to prove it;
+- seal the data after the study window, so one final test stays unseen;
 - audit someone else's strategy with a checklist, a lag test and a shuffle test.
 
 **You build:** `pit`, `costs`, `registry`, `validation`, `audit`.
@@ -204,7 +207,7 @@ Each module has a goal, objectives you can check, what you build, and a checkpoi
 | 21 | Replication, binomial trees, American exercise, and pricing against forecasting | binomial tree, early exercise, risk-neutral density | QuantLib | A many-step tree converges to Black–Scholes; an American call on a non-dividend stock is never exercised early |
 | 22 | Black–Scholes, implied volatility and the Greeks | Greeks as Taylor coefficients; P&L explain | py-vollib, QuantLib | Implied volatility round-trips through the price to machine precision |
 | 23 | Delta hedging and the self-financing ledger | options in the ledger; step-through hedge | py-vollib | With daily hedging and constant volatility, average P&L approaches C(σ implied) − C(σ realized) |
-| 24 | Gamma, theta, realized volatility and the VRP | realized-volatility estimators, GARCH against implied volatility, gamma–theta attribution; Candidate E | arch, QuantLib | Each estimator recovers the volatility of simulated prices |
+| 24 | Gamma, theta, realized volatility and the VRP | realized-volatility estimators, GARCH against implied volatility, gamma–theta attribution; the earnings-day variance from Session 6 against the move options priced; Candidate E | arch, QuantLib | Each estimator recovers the volatility of simulated prices |
 | 25 | Volatility surfaces and stochastic volatility | SVI fit, Heston calibration | QuantLib, SciPy | Heston with near-zero volatility of volatility prices close to Black–Scholes |
 | 26 | Futures, the VIX term structure and dealer mechanics | basis, carry and roll; VIX futures curve; dealer gamma as a conditional mechanism, linked to *The Other End of the Trade* | pandas | A futures price equals spot plus carry minus dividends, within the data's rounding |
 
@@ -225,7 +228,7 @@ Each module has a goal, objectives you can check, what you build, and a checkpoi
 | Session | Title | Libraries | Known-answer check |
 |---|---|---|---|
 | 27 | From regression to regularization and trees | scikit-learn, LightGBM | A planted leak inflates in-sample accuracy and disappears under purging |
-| 28 | Labels, bars and meta-labeling | `edgelab` implementations (mlfinlab is now commercial), tested against the published definitions | Triple-barrier labels on a simulated path match a hand count |
+| 28 | Labels, bars, meta-labeling and calibration | `edgelab` implementations (mlfinlab is now commercial), tested against the published definitions; Brier score and reliability curve, because a classifier's score is not a probability until it is calibrated | Triple-barrier labels on a simulated path match a hand count; a calibrated forecast's reliability curve lies on the diagonal |
 
 Reinforcement learning, deep learning and language models are out of scope. Six surveyed courses teach reinforcement learning. A short note in Session 27 explains why this workshop does not: with this little data, the leakage and overfitting risks outweigh what they add.
 
@@ -247,11 +250,11 @@ Reinforcement learning, deep learning and language models are out of scope. Six 
 
 | Session | Title | What it adds |
 |---|---|---|
-| 29 | Regimes and combining horizons | Markov-switching regression (statsmodels); combining strategies by turnover and capacity |
+| 29 | Regimes and combining horizons | Markov-switching regression (statsmodels); a regime model's weights checked for calibration before they size anything; combining strategies by turnover and capacity |
 | 30 | Hedging, liquidity and stress testing | Historical replays of 2008, February 2018, March 2020 and 2022; liquidity horizons; Candidate F, the protection overlay |
-| 31 | Review and assembly | The final memo; a written prediction of each holding's live Sharpe ratio; a peer audit with the Session 14 checklist |
-| 32 | Production I: the daily pipeline | A scheduled job: data refresh, signals, target portfolio, orders (market-on-close and limit) through a broker's paper API |
-| 33 | Production II: reconciliation, monitoring and the decision | Daily broker-to-ledger reconciliation and a log of breaks; slippage against arrival price; drift alarms; sequential stopping rules; the retrospective and the go or no-go decision |
+| 31 | Review and assembly | The final memo; a written prediction of each holding's live Sharpe ratio; opening the sealed data once, to run the shortlist after 2025 under the Session 13 rule; a peer audit with the Session 14 checklist |
+| 32 | Production I: the daily pipeline | A scheduled job: data refresh, signals, target portfolio, orders (market-on-close and limit) through a broker's paper API; one code path for backtest and live features, tested by replaying a past day; a guard that refuses to trade on stale data |
+| 33 | Production II: reconciliation, monitoring and the decision | Daily broker-to-ledger reconciliation and a log of breaks; slippage against arrival price; drift alarms; sequential stopping rules; the minimum track record length from Session 13, which says what four weeks can and cannot show; the retrospective and the go or no-go decision |
 
 ## The running portfolio
 
@@ -284,7 +287,7 @@ Topics that two or more surveyed courses teach, with where this workshop now cov
 | Production: scheduling, reconciliation, monitoring | Sessions 32 and 33 |
 | Margin and regulation | Session 20 |
 
-No surveyed course covers event studies, taxes and wash sales, or position reconciliation. Reconciliation is part of Session 33. Taxes, including wash sales, get a section in Session 31.
+No surveyed course covers event studies, taxes and wash sales, or position reconciliation. Session 6 now ends with an event study of Lilly's earnings releases, dated by EDGAR's acceptance time. Reconciliation is part of Session 33. Taxes, including wash sales, get a section in Session 31.
 
 ## How professional quants work, and where the workshop teaches it
 
@@ -373,8 +376,20 @@ How each was checked: **T** full transcript; **P** the papers or slides the talk
 
 Learning-science sources: Dunlosky and colleagues' review of study techniques, which rates practice testing and spaced practice as the two techniques of high utility ([summary](https://www.psychologicalscience.org/news/releases/which-study-strategies-make-the-grade.html)), and research on the expertise-reversal effect ([Kalyuga, 2007](https://link.springer.com/article/10.1007%2Fs10648-007-9054-3)).
 
+## Failure modes built in from the start
+
+Several failures common in real research projects are taught where they first arise, rather than discovered later:
+
+| Failure | Where the workshop prevents it |
+|---|---|
+| A holdout that moves, or that code can read by accident | Session 13 seals everything after 2025 with a guard in the data loader; Session 31 opens it once |
+| Splicing two downloads of Yahoo's adjusted close, which Yahoo re-adjusts after every dividend | Session 1 (why the cache freezes a download) and Session 10 |
+| Treating a model's mixture weights or classifier scores as probabilities | Sessions 28 and 29 calibrate them first |
+| Backtest and live code computing features differently | Session 32 runs one code path for both, tested by replaying a past day |
+| Pass marks set after the scores are known | Session 13's decision rule and Session 31's written predictions come first |
+
 ## Open decisions
 
-1. Historical option chains for Sessions 24 and 25, or a design that uses the Cboe benchmark indexes and simulated chains.
+1. Historical option chains for Sessions 24 and 25, or a design that uses the Cboe benchmark indexes and simulated chains. Paid sources include Cboe DataShop and options APIs such as Skylit's, which reports the move options priced before each earnings release. Any paid source stays optional, and its data is not redistributed.
 2. The broker for paper trading in Sessions 32 and 33. The pipeline is written against a small interface so that any broker with a paper API fits.
 3. Publishing the workshop on the library site. That needs a `book.json`, a curriculum and a renderer for the session markdown, as `tools/spx.py` does for the trading book.

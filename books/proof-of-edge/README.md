@@ -34,6 +34,8 @@ The folder has no `book.json`, so the library's site build does not pick it up y
 
 From `books/proof-of-edge/lab`:
 
+Use Python 3.13, the version the outputs were produced with. Versions 3.12 to 3.14 work. Version 3.15 does not yet, because vectorbt has no build for it.
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -59,4 +61,4 @@ EDGAR_IDENTITY="Your Name you@example.com" python books/proof-of-edge/tools/chec
 
 The listings check depends on one writing rule: the sentence before each module listing names the file it belongs in, for example `edgelab/signals.py`.
 
-On a fresh download, Yahoo's adjusted prices can differ in their last decimal places. Results then match the guides to the precision shown, with occasional differences in the fourth decimal place. The guides say "similar to the following" for that reason.
+Yahoo re-adjusts its whole adjusted-close history after every new dividend. A fresh download therefore has different adjusted-close levels from the cached one, and its percentage changes can differ in the last decimal places through rounding. Results then match the guides to the precision shown, with occasional differences in the fourth decimal place. The guides say "similar to the following" for that reason. Never splice adjusted prices from two downloads made on different dates.
