@@ -47,7 +47,7 @@
 
 <p>Add this function to <code>edgelab/data.py</code>. The pandas-datareader library knows the French library's file names. The library publishes percentages, so the function divides by 100.</p>
 
-<pre class="aligned" data-lang="python">FACTOR_NAMES = {"Mkt-RF": "mkt_rf", "SMB": "smb", "HML": "hml", "RMW": "rmw",
+<pre class="aligned code" data-lang="python">FACTOR_NAMES = {"Mkt-RF": "mkt_rf", "SMB": "smb", "HML": "hml", "RMW": "rmw",
                 "CMA": "cma", "RF": "rf", "Mom": "mom"}
 
 
@@ -79,7 +79,7 @@ def load_factors(start=START, end=END, momentum=True, refresh=False):
 
 <p>Create <code>edgelab/factors.py</code>:</p>
 
-<pre class="aligned" data-lang="python">import numpy as np
+<pre class="aligned code" data-lang="python">import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
@@ -117,7 +117,7 @@ def summarize(results, periods=252):
 
 <p>To test the module, run:</p>
 
-<pre class="aligned" data-lang="bash">pytest tests/test_factors.py</pre>
+<pre class="aligned code" data-lang="bash">pytest tests/test_factors.py</pre>
 
 <p><code>test_recovers_known_alpha_and_beta</code> builds a return series with a known alpha and known betas, plus noise. It checks that the regression recovers them within their intervals. A regression you have not tested on data where you know the truth is a regression you are trusting on faith.</p>
 
@@ -127,7 +127,7 @@ def summarize(results, periods=252):
 
 <p>To run the check, run Step 1 of the notebook:</p>
 
-<pre class="aligned" data-lang="python">from edgelab import data, factors as F
+<pre class="aligned code" data-lang="python">from edgelab import data, factors as F
 from edgelab import returns as R
 
 ff = data.load_factors()
@@ -137,7 +137,7 @@ print(spy_capm)</pre>
 
 <p>The output is similar to the following:</p>
 
-<pre class="aligned">                estimate   t_stat  ci_low  ci_high
+<pre class="aligned code">                estimate   t_stat  ci_low  ci_high
 alpha (annual)    0.0032   0.6665 -0.0063   0.0128
 mkt_rf            0.9642 173.7659  0.9533   0.9751
 R-squared: 0.9897  n: 2765</pre>
@@ -152,7 +152,7 @@ R-squared: 0.9897  n: 2765</pre>
 
 <p>To regress it, run Step 2. The output is similar to the following:</p>
 
-<pre class="aligned">LLY, CAPM  (R-squared 0.166)
+<pre class="aligned code">LLY, CAPM  (R-squared 0.166)
                 estimate  t_stat  ci_low  ci_high
 alpha (annual)    0.2094  2.5546  0.0487   0.3700
 mkt_rf            0.6485 18.1976  0.5786   0.7183
@@ -186,14 +186,14 @@ mom               0.0542  1.3933 -0.0220   0.1304</pre>
 
 <p>Add this function to <code>edgelab/factors.py</code>. R-squared is the share of variance the factors explain. The residual's standard deviation is the daily volatility they leave unexplained.</p>
 
-<pre class="aligned" data-lang="python">def variance_split(results):
+<pre class="aligned code" data-lang="python">def variance_split(results):
     explained = float(results.rsquared)
     return {"systematic": explained, "idiosyncratic": 1 - explained,
             "residual_vol_daily": float(np.sqrt(results.mse_resid))}</pre>
 
 <p>To compare how much of each holding is the market, run Step 3. The output is similar to the following:</p>
 
-<pre class="aligned">SPY {'systematic': 0.9897, 'idiosyncratic': 0.0103, 'residual_vol_daily': 0.0011}
+<pre class="aligned code">SPY {'systematic': 0.9897, 'idiosyncratic': 0.0103, 'residual_vol_daily': 0.0011}
 LLY {'systematic': 0.1661, 'idiosyncratic': 0.8339, 'residual_vol_daily': 0.0168}
 XBI {'systematic': 0.437, 'idiosyncratic': 0.563, 'residual_vol_daily': 0.0156}</pre>
 
@@ -211,7 +211,7 @@ XBI {'systematic': 0.437, 'idiosyncratic': 0.563, 'residual_vol_daily': 0.0156}<
 
 <p>A negative γ means the payoff is concave: it gives up more in large moves, in either direction, than a straight line predicts. Add this function to <code>edgelab/factors.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def treynor_mazuy(returns, factors, hac_lags=3):
+<pre class="aligned code" data-lang="python">def treynor_mazuy(returns, factors, hac_lags=3):
     df = factors.join(returns.rename("ret"), how="inner").dropna().copy()
     df["mkt_rf_sq"] = df["mkt_rf"] ** 2
     y = df["ret"] - df["rf"]
@@ -222,7 +222,7 @@ XBI {'systematic': 0.437, 'idiosyncratic': 0.563, 'residual_vol_daily': 0.0156}<
 
 <p>To compare the two models on monthly returns, run Step 4. The output is similar to the following:</p>
 
-<pre class="aligned">PUT index, CAPM, monthly
+<pre class="aligned code">PUT index, CAPM, monthly
                 estimate  t_stat  ci_low  ci_high
 alpha (annual)   -0.0047 -0.2377 -0.0432   0.0338
 mkt_rf            0.5478 12.3407  0.4608   0.6348
@@ -242,7 +242,7 @@ mkt_rf_sq        -1.7356 -2.7167 -2.9878  -0.4834</pre>
 
 <p>The intercept alone is not what the index earned. To see the whole account, multiply each coefficient by the average of its factor. The three terms then add up to the index's mean excess return. Step 4 prints them:</p>
 
-<pre class="aligned">Where the index's excess return came from, a year
+<pre class="aligned code">Where the index's excess return came from, a year
 intercept: premium at a flat market       0.0380
 beta x mean market excess                 0.0658
 curvature x mean squared market excess   -0.0435
@@ -264,7 +264,7 @@ sum: mean excess return                   0.0602</pre>
 
 <h2 id="commit-your-work">Commit your work</h2>
 
-<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
 git commit -m "Session 3: factor regressions, Newey-West errors and Treynor-Mazuy"</pre>
 
 <h2 id="check-your-understanding">Check your understanding</h2>

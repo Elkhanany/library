@@ -31,7 +31,7 @@
 
 <p>Rocket Momentum holds, every day, the five strongest of ten leading stocks, measured by their return over the last five days. Its universe is NVIDIA, Broadcom, AMD, Meta, Tesla, Apple, Microsoft, Amazon, Netflix and Eli Lilly. Its lookback of five days is described as "the best of 1 to 60 days in our backtests". The core of the code is two functions:</p>
 
-<pre class="aligned" data-lang="python">def positions(returns, lookback=LOOKBACK):
+<pre class="aligned code" data-lang="python">def positions(returns, lookback=LOOKBACK):
     momentum = (1 + returns).rolling(lookback).apply(np.prod, raw=True) - 1
     top = momentum.rank(axis=1, ascending=False) &lt;= 5
     return top.astype(float) / 5
@@ -46,7 +46,7 @@ def backtest(returns, lookback=LOOKBACK):
 
 <p>Create <code>edgelab/audit.py</code>. It holds the checklist and four helpers. The helpers treat a strategy as a black box that turns returns into positions:</p>
 
-<pre class="aligned" data-lang="python">from typing import Callable
+<pre class="aligned code" data-lang="python">from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -100,7 +100,7 @@ def shuffle_test(statistic: Callable, returns, n=200, seed=0):
 
 <p>To test the module, run:</p>
 
-<pre class="aligned" data-lang="bash">pytest tests/test_audit.py</pre>
+<pre class="aligned code" data-lang="bash">pytest tests/test_audit.py</pre>
 
 <p><code>test_lag_test_exposes_look_ahead</code> builds a rule whose position is the sign of the same day's return. Its Sharpe ratio is above 10 at lag 0 and near zero at lag 1. The shuffle test's own tests are worth reading too. One random sample of returns with no edge happened to give a Sharpe ratio of 1.32, and a shuffle p-value of 0.049. So <code>test_shuffle_test_on_a_rule_with_no_edge</code> checks 20 samples and requires small p-values to be about as rare as chance predicts. A single significant result can be luck. That is the multiple-testing problem again, inside a test. <code>test_shuffle_test_must_repeat_the_search</code> picks the best of 10 lookbacks on noise. Tested against shuffles of that one lookback, its p-values average about 0.2, too small. With the search repeated in every shuffle, they average about 0.5, as they should when there is no edge.</p>
 
@@ -108,7 +108,7 @@ def shuffle_test(statistic: Callable, returns, n=200, seed=0):
 
 <p>Run Step 1. The output is similar to the following:</p>
 
-<pre class="aligned">Sharpe       6.1558
+<pre class="aligned code">Sharpe       6.1558
 CAGR         4.9034
 worst year   2.4380</pre>
 
@@ -135,7 +135,7 @@ worst year   2.4380</pre>
 
 <p>Run Step 3. The output is similar to the following:</p>
 
-<pre class="aligned">lag 0   6.1558
+<pre class="aligned code">lag 0   6.1558
 lag 1   1.4316
 lag 2   1.3764</pre>
 
@@ -145,7 +145,7 @@ lag 2   1.3764</pre>
 
 <p>A fair test needs a universe that nobody could have chosen with hindsight. The nine sector ETFs from Session 8 are one. A fair test also needs the right benchmark: the passive alternative of holding all nine equally, not cash. Run Step 4. The output is similar to the following:</p>
 
-<pre class="aligned">Sharpe, rule on sector ETFs              0.8620
+<pre class="aligned code">Sharpe, rule on sector ETFs              0.8620
 Sharpe, all nine held equally            0.7333
 information ratio before costs           0.3974
 information ratio after 5 bps a trade   -0.5749
@@ -157,7 +157,7 @@ average daily turnover                   0.3881</pre>
 
 <p>The README says the lookback was the best of 60. Run Step 5, which repeats that search on the sector ETFs and deflates the winner. The output is similar to the following:</p>
 
-<pre class="aligned">best lookback                  5.0000
+<pre class="aligned code">best lookback                  5.0000
 best information ratio         0.3974
 median information ratio      -0.1582
 deflated Sharpe of the best    0.4994</pre>
@@ -170,7 +170,7 @@ deflated Sharpe of the best    0.4994</pre>
 
 <p>The statistic in Step 6 reports three numbers for each shuffle: the 5-day rule's Sharpe ratio, its information ratio against holding all nine ETFs, and the best information ratio of all 60 lookbacks. Run Step 6. It takes about 20 seconds. The output is similar to the following:</p>
 
-<pre class="aligned">Largest difference from rocket.positions: 0.0
+<pre class="aligned code">Largest difference from rocket.positions: 0.0
                                 real  shuffled median  shuffled 95th  p-value
 5-day rule, Sharpe            0.8620           0.6941         0.8140   0.0198
 5-day rule, information ratio 0.3974          -0.0237         0.4214   0.1089
@@ -210,7 +210,7 @@ best of 60, information ratio 0.3974           0.4069         0.8078   0.5149</p
 
 <h2 id="commit-your-work">Commit your work</h2>
 
-<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
 git commit -m "Session 14: audit checklist, lag and shuffle tests, Rocket Momentum audited"</pre>
 
 <h2 id="check-your-understanding">Check your understanding</h2>

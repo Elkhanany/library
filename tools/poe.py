@@ -26,7 +26,7 @@ What the markdown becomes:
     [text](https://...)         a link; [text](NN-name.md) goes to that session
     - item, 1. item             lists, nested by indentation, holding any block
     ```python ... ```           a code block, kept exactly as written; it scrolls
-                                sideways rather than wrapping (pre.aligned)
+                                sideways rather than wrapping (pre.aligned.code)
     | a | b |                   the house data table (.evidence), as in spx.py
     > quotation                 an aside (callout brick), as in bc.py and spx.py
     <details><summary>          a block to open. Under a numbered question, as in
@@ -448,7 +448,7 @@ class Guide:
         # pre.aligned keeps every line as written and scrolls sideways on a
         # narrow screen. Code wrapped onto a second line loses its indentation,
         # which in Python is the meaning, and an output table loses its columns.
-        nodes.append(("html", '<pre class="aligned"%s>%s</pre>' % (
+        nodes.append(("html", '<pre class="aligned code"%s>%s</pre>' % (
             ' data-lang="%s"' % lang.lower() if lang else "", esc("\n".join(buf)))))
         return i + 1
 

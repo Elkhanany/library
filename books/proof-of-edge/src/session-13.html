@@ -59,7 +59,7 @@
 
 <p>Create <code>edgelab/validation.py</code>. Walk-forward selection uses skfolio's <code>WalkForward</code> splitter: train on 36 months, choose the best variant, hold it for the next 12, then move forward 12 months and repeat. Only the held months count.</p>
 
-<pre class="aligned" data-lang="python">import numpy as np
+<pre class="aligned code" data-lang="python">import numpy as np
 import pandas as pd
 from scipy import stats as st
 
@@ -79,7 +79,7 @@ def walk_forward(variants, train_size, test_size, periods=12):
 
 <p>Walk-forward gives one out-of-sample path. <strong>Combinatorial purged cross-validation</strong> (CPCV), from López de Prado, gives many. It cuts the data into blocks and uses every combination of test blocks, training on the rest. It also <strong>purges</strong> observations next to each test block from training, and <strong>embargoes</strong> some after it. That stops information from the test period leaking into training through overlapping returns or slowly changing signals. Add it to <code>edgelab/validation.py</code>, with a function that shows each block on its own:</p>
 
-<pre class="aligned" data-lang="python">def cpcv_sharpes(variants, n_folds=6, n_test_folds=2, purge=1, embargo=1, periods=12):
+<pre class="aligned code" data-lang="python">def cpcv_sharpes(variants, n_folds=6, n_test_folds=2, purge=1, embargo=1, periods=12):
     from skfolio.model_selection import CombinatorialPurgedCV
 
     data = variants.dropna()
@@ -107,7 +107,7 @@ def fold_sharpes(returns, n_folds=6, periods=12):
 
 <p>Next, add the Bayesian updates. A <strong>prior</strong> says what you believed before the data. For a strategy's true Sharpe ratio or information ratio, a skeptical prior is a normal distribution centered on zero, with a standard deviation of 0.5. It says that most strategies have no edge, and few have a ratio above 1. Combined with a normal likelihood, the <strong>posterior</strong> is normal. Its mean pulls the estimate toward the prior, more strongly when the estimate is noisy. Add both updates to <code>edgelab/validation.py</code>, with a helper that reads the information ratio from a fitted regression:</p>
 
-<pre class="aligned" data-lang="python">def sharpe_posterior(sharpe, se, prior_mean=0.0, prior_sd=0.5):
+<pre class="aligned code" data-lang="python">def sharpe_posterior(sharpe, se, prior_mean=0.0, prior_sd=0.5):
     w = prior_sd ** 2 / (prior_sd ** 2 + se ** 2)
     mean = prior_mean + w * (sharpe - prior_mean)
     sd = float(np.sqrt(w) * se)
@@ -128,7 +128,7 @@ def information_ratio(results, periods=12):
 
 <p>To test the module, run:</p>
 
-<pre class="aligned" data-lang="bash">pytest tests/test_validation.py</pre>
+<pre class="aligned code" data-lang="bash">pytest tests/test_validation.py</pre>
 
 <p>The tests build four variants, one of which always has a higher mean. Walk-forward must choose it in every window, and every CPCV split must give it a positive Sharpe ratio. The posterior tests check the weight formula and the beta-binomial mean against closed forms. The other tests belong to later sections of this session.</p>
 
@@ -140,7 +140,7 @@ def information_ratio(results, periods=12):
 
 <p>Run Step 2. The output is similar to the following:</p>
 
-<pre class="aligned">Months: 2007-03-31 to 2025-12-31
+<pre class="aligned code">Months: 2007-03-31 to 2025-12-31
                              2007-2014 (before)  2016-2025 (design window)
 Sharpe against cash                      1.0168                     0.1560
 Sharpe of the passive twin               0.4255                     0.7153
@@ -159,7 +159,7 @@ Trend sleeve, September 2008 to February 2009: 0.0718</pre>
 
 <p>To run walk-forward selection over the six lookbacks from 2007 to 2025, run Step 3. The output is similar to the following:</p>
 
-<pre class="aligned">Out-of-sample months: 180  Sharpe: 0.2958
+<pre class="aligned code">Out-of-sample months: 180  Sharpe: 0.2958
 chosen
 6m     4
 3m     4
@@ -174,7 +174,7 @@ Walk-forward alpha over passive: 0.0170  t-statistic: 1.3415</pre>
 
 <p>To get the spread of out-of-sample results, run Step 4. B's signal looks back 12 months, so a training month just after a test block computes its signal from test-block returns. The notebook therefore sets the embargo to 12 months. The output is similar to the following:</p>
 
-<pre class="aligned">count   15.0000
+<pre class="aligned code">count   15.0000
 mean     0.3374
 min     -0.0669
 50%      0.3617
@@ -197,7 +197,7 @@ Share of splits with a positive out-of-sample Sharpe: 0.933
 
 <p>Candidate A's idea, that profitable companies earn more, was published by Novy-Marx in 2013. The French library's profitability portfolios start in July 1963. That allows a look before publication and after it. The high-minus-low spread costs nothing to hold, so its regression uses <code>zero_cost=True</code>, as in Session 7. Run Step 5. The output is similar to the following:</p>
 
-<pre class="aligned">1963-2012 (before Novy-Marx 2013)
+<pre class="aligned code">1963-2012 (before Novy-Marx 2013)
                 estimate  t_stat  ci_low  ci_high
 top quintile      0.0138  2.1006  0.0009   0.0267
 high minus low    0.0399  2.4180  0.0076   0.0723
@@ -222,7 +222,7 @@ high minus low    0.0629  2.2073  0.0070   0.1187</pre>
 
 <p>Candidate B's returns so far are gross. They also assume that each short position earns the risk-free rate on its sale proceeds, as an institution's would. A retail account usually earns nothing on short proceeds, and may pay a fee to borrow the shares. Run Step 6, which charges 5 basis points per dollar traded and pays no interest on short proceeds. The output is similar to the following:</p>
 
-<pre class="aligned">                                        2007-2025  2016-2025
+<pre class="aligned code">                                        2007-2025  2016-2025
 trading at 5 bps (annual)                  0.0009     0.0011
 no interest on short proceeds (annual)     0.0027     0.0048
 edge before costs (annual)                 0.0245     0.0078</pre>
@@ -233,7 +233,7 @@ edge before costs (annual)                 0.0245     0.0078</pre>
 
 <p>To combine each estimate with the skeptical prior, run Step 7. Each estimate is an information ratio: alpha over the candidate's benchmark, divided by residual volatility. For Candidate A, the benchmark is the market and the fund is QUAL over its whole life. The output is similar to the following:</p>
 
-<pre class="aligned">QUAL from 2013-07-19  CAPM alpha: 0.0014  t-statistic: 0.1429
+<pre class="aligned code">QUAL from 2013-07-19  CAPM alpha: 0.0014  t-statistic: 0.1429
                                          posterior mean  posterior sd  weight on data  P(true Sharpe &gt; 0)
 B over passive, 2007-2025, after costs           0.2456        0.2093          0.8248              0.8797
 B over passive, 2007-2025, before costs          0.3083        0.2093          0.8248              0.9297
@@ -274,7 +274,7 @@ A as the paper portfolio, 1963-2025              0.3089        0.1226          0
 
 <p>SR is the per-period Sharpe ratio, γ₃ the skew, γ₄ Pearson's kurtosis and z₀.₉₅ = 1.645. Add it to <code>edgelab/validation.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def min_track_record(sharpe, skew, kurtosis, benchmark=0.0, confidence=0.95):
+<pre class="aligned code" data-lang="python">def min_track_record(sharpe, skew, kurtosis, benchmark=0.0, confidence=0.95):
     if sharpe &lt;= benchmark:
         return float("inf")
     z = st.norm.ppf(confidence)
@@ -282,7 +282,7 @@ A as the paper portfolio, 1963-2025              0.3089        0.1226          0
 
 <p><code>test_min_track_record_is_where_psr_reaches_the_confidence</code> checks the known answer for normal returns, and that the PSR at that length is exactly 0.95. Run Step 8. It measures B after costs: over cash, and over the passive twin by subtracting the twin's return times B's regression beta. The output is similar to the following:</p>
 
-<pre class="aligned">                         monthly Sharpe  months observed  years needed at 95%
+<pre class="aligned code">                         monthly Sharpe  months observed  years needed at 95%
 over passive, 2007-2025          0.0861         226.0000              31.0137
 over cash, 2007-2025             0.1211         226.0000              15.7247
 over cash, 2016-2025             0.0110         119.0000           1,852.2783</pre>
@@ -295,7 +295,7 @@ over cash, 2016-2025             0.0110         119.0000           1,852.2783</p
 
 <p>A holdout stays sealed only if it is a fixed date, enforced in code. A promise not to look fails the first time a notebook asks for "data up to today". So add a guard to <code>edgelab/data.py</code>, and start <code>load_prices</code> with a call to it. The new <code>load_prices</code> replaces the one from Session 1:</p>
 
-<pre class="aligned" data-lang="python">SEALED_FROM = "2026-01-01"
+<pre class="aligned code" data-lang="python">SEALED_FROM = "2026-01-01"
 
 
 class SealedDataError(RuntimeError):
@@ -330,7 +330,7 @@ def load_prices(ticker, start=START, end=END, refresh=False):
 
 <p>The date is fixed, not "the last 15% of the data". A share would move as data is added. Each move would quietly unseal days that were meant to stay hidden. <code>test_sealed_prices_refuse_to_load</code> asks for prices up to March 2026. It requires a refusal before any download. Run Step 9. The output is the following:</p>
 
-<pre class="aligned">Refused: Data from 2026-01-01 on is sealed until Session 31. Set EDGELAB_UNSEAL=1 only for that test.</pre>
+<pre class="aligned code">Refused: Data from 2026-01-01 on is sealed until Session 31. Set EDGELAB_UNSEAL=1 only for that test.</pre>
 
 <p>The seal guards prices, and every backtest in this workshop starts from prices. Session 6 read Lilly's fiscal 2025 10-K, labeled as hindsight, and no candidate uses it. Exercise 6 extends the guard to the other loaders.</p>
 
@@ -347,7 +347,7 @@ def load_prices(ticker, start=START, end=END, refresh=False):
 
 <h2 id="commit-your-work">Commit your work</h2>
 
-<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
 git commit -m "Session 13: out-of-sample tests, purged CV, posteriors and verdicts"</pre>
 
 <h2 id="check-your-understanding">Check your understanding</h2>

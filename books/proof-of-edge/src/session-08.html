@@ -43,7 +43,7 @@
 
 <p>Create <code>edgelab/signals.py</code>. Start with the filter and the test:</p>
 
-<pre class="aligned" data-lang="python">import numpy as np
+<pre class="aligned code" data-lang="python">import numpy as np
 import pandas as pd
 
 TREND_UNIVERSE = ["SPY", "EFA", "TLT", "GLD", "DBC"]
@@ -76,7 +76,7 @@ def month_end(prices):
 
 <p>To run the tests for this session, run:</p>
 
-<pre class="aligned" data-lang="bash">pytest tests/test_signals.py</pre>
+<pre class="aligned code" data-lang="bash">pytest tests/test_signals.py</pre>
 
 <p>Three tests check the tools before you use them:</p>
 
@@ -88,7 +88,7 @@ def month_end(prices):
 
 <p>To repeat the TA-Lib check on SPY's 200-day average and print the lags, run Step 1 of the notebook. The output is similar to the following:</p>
 
-<pre class="aligned">Largest gap between edgelab and TA-Lib: 0.00e+00
+<pre class="aligned code">Largest gap between edgelab and TA-Lib: 0.00e+00
 10     4.5000
 50    24.5000
 200   99.5000
@@ -100,7 +100,7 @@ Name: lag in days, dtype: float64</pre>
 
 <p>To run the variance-ratio test on SPY at five horizons, run Step 2. The output is similar to the following:</p>
 
-<pre class="aligned">      ratio    stat  pvalue
+<pre class="aligned code">      ratio    stat  pvalue
 lags
 2    0.8810 -2.2178  0.0266
 5    0.8492 -1.2852  0.1987
@@ -126,7 +126,7 @@ lags
 
 <p>Add the function to <code>edgelab/signals.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def tsmom(prices, lookback=12, vol_target=0.10, max_leverage=2.0, rf=None, long_only=False):
+<pre class="aligned code" data-lang="python">def tsmom(prices, lookback=12, vol_target=0.10, max_leverage=2.0, rf=None, long_only=False):
     daily = prices.pct_change()
     monthly_px = month_end(prices)
     monthly = monthly_px.pct_change()
@@ -163,14 +163,14 @@ lags
 
 <p>To run the sleeve and its twin, run Step 3:</p>
 
-<pre class="aligned" data-lang="python">etfs = pd.concat({t: data.load_prices(t)["adj_close"] for t in SG.TREND_UNIVERSE}, axis=1).dropna()
+<pre class="aligned code" data-lang="python">etfs = pd.concat({t: data.load_prices(t)["adj_close"] for t in SG.TREND_UNIVERSE}, axis=1).dropna()
 ff_m = F.to_monthly(data.load_factors())
 trend, weights = SG.tsmom(etfs, rf=ff_m["rf"])
 passive, _ = SG.tsmom(etfs, rf=ff_m["rf"], long_only=True)</pre>
 
 <p>The output is similar to the following:</p>
 
-<pre class="aligned">Months: 119 from 2016-02-29 to 2025-12-31
+<pre class="aligned code">Months: 119 from 2016-02-29 to 2025-12-31
                      mean excess return (annual)  volatility  Sharpe  max drawdown  correlation with SPY
 trend (Candidate B)                       0.0078      0.0498  0.1560       -0.1392                0.0619
 passive                                   0.0425      0.0595  0.7153       -0.1063                0.7543
@@ -198,7 +198,7 @@ date
 
 <p>Add the feature table and the regression to <code>edgelab/signals.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def trend_feature(prices, lookback=12, vol_target=0.10, rf=None):
+<pre class="aligned code" data-lang="python">def trend_feature(prices, lookback=12, vol_target=0.10, rf=None):
     monthly_px = month_end(prices)
     monthly = monthly_px.pct_change()
     if rf is not None:
@@ -222,7 +222,7 @@ def feature_regression(table):
 
 <p>Step 4 runs the feature test. It then regresses the trend sleeve on its passive twin, and on the five factors plus momentum. The output is similar to the following:</p>
 
-<pre class="aligned">Rows: 595  months: 119
+<pre class="aligned code">Rows: 595  months: 119
         estimate  t-statistic
 const     0.0037       2.2318
 signal   -0.0005      -0.3388
@@ -279,7 +279,7 @@ Momentum factor: mean (annual) 0.0221  correlation with the trend sleeve 0.315</
 
 <p>Because the long and short sides are equal, the strategy needs no net capital, and the cash rate cancels. Add the function to <code>edgelab/signals.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def reversal(prices, cost_bps=0.0):
+<pre class="aligned code" data-lang="python">def reversal(prices, cost_bps=0.0):
     weekly = prices.resample("W-FRI").last().pct_change()
     demeaned = weekly.sub(weekly.mean(axis=1), axis=0)
     weights = -demeaned.div(demeaned.abs().sum(axis=1), axis=0) * 2
@@ -293,7 +293,7 @@ Momentum factor: mean (annual) 0.0221  correlation with the trend sleeve 0.315</
 
 <p>Before you run it, write in your journal whether you expect the rule to make money before costs. To run it at four cost levels, run Step 5. The output is similar to the following:</p>
 
-<pre class="aligned">        mean (annual)  volatility  Sharpe  t-statistic
+<pre class="aligned code">        mean (annual)  volatility  Sharpe  t-statistic
 0 bps         -0.0162      0.1635 -0.0991      -0.3288
 2 bps         -0.0447      0.1635 -0.2732      -0.9062
 5 bps         -0.0874      0.1635 -0.5343      -1.7722
@@ -316,7 +316,7 @@ Average weekly turnover: 2.74  weeks: 572</pre>
 
 <h2 id="commit-your-work">Commit your work</h2>
 
-<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
 git commit -m "Session 8: filters, variance ratios, Candidates B and C"</pre>
 
 <h2 id="check-your-understanding">Check your understanding</h2>

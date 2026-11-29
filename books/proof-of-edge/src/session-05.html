@@ -63,7 +63,7 @@
 
 <p>Create <code>edgelab/fundamentals.py</code>. The first two functions set your identity and find the 10-K for one fiscal year:</p>
 
-<pre class="aligned" data-lang="python">import pandas as pd
+<pre class="aligned code" data-lang="python">import pandas as pd
 
 STATEMENTS = {"income": "income_statement", "balance": "balance_sheet",
               "cash_flow": "cash_flow_statement"}
@@ -91,7 +91,7 @@ def annual_report(ticker, fiscal_year=None):
 
 <p>edgartools returns each statement as a table with many columns, including rows that are only headings and rows that break a total into segments. Add a function to <code>edgelab/fundamentals.py</code> that keeps one row per reported line, and a function that finds a line by name:</p>
 
-<pre class="aligned" data-lang="python">def statement(financials, which):
+<pre class="aligned code" data-lang="python">def statement(financials, which):
     df = getattr(financials, STATEMENTS[which])().to_dataframe()
     df = df[~df["dimension"].astype(bool) &amp; ~df["abstract"].astype(bool)]
     periods = [c for c in df.columns if c[:4].isdigit()]
@@ -115,7 +115,7 @@ def _has(table, name):
 
 <p>To load the 10-K, set the <code>EDGAR_IDENTITY</code> environment variable to your own name and email address, then run Step 1 of the notebook:</p>
 
-<pre class="aligned" data-lang="python">FU.set_identity(os.environ.get("EDGAR_IDENTITY", "Your Name your.email@example.com"))
+<pre class="aligned code" data-lang="python">FU.set_identity(os.environ.get("EDGAR_IDENTITY", "Your Name your.email@example.com"))
 filed, fin = FU.annual_report("LLY", 2024)
 print("Filed with the SEC on", filed.date())
 income = FU.statement(fin, "income")
@@ -124,11 +124,11 @@ cash = FU.statement(fin, "cash_flow")</pre>
 
 <p>The output is the following:</p>
 
-<pre class="aligned">Filed with the SEC on 2025-02-19</pre>
+<pre class="aligned code">Filed with the SEC on 2025-02-19</pre>
 
 <p>To read the income statement in billions of dollars, run Step 2. The output is similar to the following:</p>
 
-<pre class="aligned">                                                    2024-12-31  2023-12-31
+<pre class="aligned code">                                                    2024-12-31  2023-12-31
 label
 Revenue (Note 2)                                       45.0430     34.1240
 Cost of sales                                           8.4180      7.0820
@@ -148,7 +148,7 @@ Net income                                             10.5900      5.2400</pre>
 
 <p>Accounting identities are known-answer tests that the company has already passed. If your reader fails them, the bug is in your reader. Add two checks to <code>edgelab/fundamentals.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def balance_check(balance, period):
+<pre class="aligned code" data-lang="python">def balance_check(balance, period):
     assets = line(balance, "Assets", period)
     if _has(balance, "Liabilities"):
         liabilities = line(balance, "Liabilities", period)
@@ -182,11 +182,11 @@ def cash_check(cash_flow, period):
 
 <p>To test both checks on a small statement with known numbers, run:</p>
 
-<pre class="aligned" data-lang="bash">pytest tests/test_fundamentals.py</pre>
+<pre class="aligned code" data-lang="bash">pytest tests/test_fundamentals.py</pre>
 
 <p>To run the checks on Lilly, run Steps 3 and 4. The output, in billions of dollars, is similar to the following:</p>
 
-<pre class="aligned">             2024-12-31  2023-12-31
+<pre class="aligned code">             2024-12-31  2023-12-31
 assets          78.7149     64.0063
 liabilities     64.4433     53.1426
 equity          14.2716     10.8637
@@ -210,7 +210,7 @@ level_gap      0.0000      0.0000</pre>
 
 <p><strong>Free cash flow</strong> is operating cash flow minus capital expenditure: the cash the business generates after paying for the factories and equipment it needs. It is what is available for dividends and buybacks without borrowing. Add the last function to <code>edgelab/fundamentals.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def shareholder_cash(income, cash_flow, period):
+<pre class="aligned code" data-lang="python">def shareholder_cash(income, cash_flow, period):
     revenue = line(income, "Revenue", period)
     net_income = line(income, "NetIncome", period)
     operating = line(cash_flow, "NetCashProvidedByUsedInOperatingActivities", period)
@@ -236,7 +236,7 @@ level_gap      0.0000      0.0000</pre>
 
 <p>To follow the cash, run Step 5. The output is similar to the following:</p>
 
-<pre class="aligned">                           2024-12-31  2023-12-31
+<pre class="aligned code">                           2024-12-31  2023-12-31
 revenue                       45.0427     34.1241
 net income                    10.5900      5.2404
 net margin                     0.2351      0.1536
@@ -265,7 +265,7 @@ paid out / free cash flow      1.9096      6.0811</pre>
 
 <p>Operating cash flow minus capital expenditure is the textbook definition, and the one this workshop uses. For a drug company it leaves out two large uses of cash. Lilly buys drug candidates from other companies before they reach the market, as <strong>acquired in-process research and development</strong>. Net income counts that cost as an expense, but the cash flow statement adds it back in operating cash flow and reports the payment under investing. Lilly also buys whole companies. To see both, run Step 6. The output is similar to the following:</p>
 
-<pre class="aligned">free cash flow                 3.7601
+<pre class="aligned code">free cash flow                 3.7601
 purchases of in-process R&amp;D    3.3458
 acquisitions of businesses     0.9477
 free cash flow after both     -0.5334
@@ -284,7 +284,7 @@ dtype: float64</pre>
 
 <h2 id="commit-your-work">Commit your work</h2>
 
-<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
 git commit -m "Session 5: statements from SEC filings, identity checks and free cash flow"</pre>
 
 <h2 id="check-your-understanding">Check your understanding</h2>

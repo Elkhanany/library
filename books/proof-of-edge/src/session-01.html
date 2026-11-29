@@ -51,7 +51,7 @@
 
 <p>Write <code>edgelab/data.py</code>. The function downloads once, saves a CSV file, and reads that file on every later run. A cache matters for two reasons. The workshop runs offline after the first download. Your numbers also stay the same if Yahoo revises its history. <code>cache_dir</code> finds the project's <code>data/cache</code> folder from the location of <code>data.py</code> itself. A notebook that runs from <code>notebooks/</code> therefore reads the same cache as one that runs from the project folder, instead of downloading a second copy.</p>
 
-<pre class="aligned" data-lang="python">import os
+<pre class="aligned code" data-lang="python">import os
 from pathlib import Path
 
 import pandas as pd
@@ -92,7 +92,7 @@ def load_prices(ticker, start=START, end=END, refresh=False):
 
 <p>To load the data, run Step 1 of <code>notebooks/s01_open_the_account.py</code>:</p>
 
-<pre class="aligned" data-lang="python">from edgelab import data
+<pre class="aligned code" data-lang="python">from edgelab import data
 
 spy = data.load_prices("SPY")
 print(spy[["close", "adj_close", "dividends"]].head(3))
@@ -101,7 +101,7 @@ print("Dividends paid:", int((spy["dividends"] &gt; 0).sum()))</pre>
 
 <p>The output is similar to the following:</p>
 
-<pre class="aligned">               close  adj_close  dividends
+<pre class="aligned code">               close  adj_close  dividends
 date
 2015-01-02  205.4300   169.2675     0.0000
 2015-01-05  201.7200   166.2106     0.0000
@@ -119,7 +119,7 @@ Dividends paid: 44</pre>
 
 <p>Write <code>edgelab/ledger.py</code>. This listing omits docstrings and the <code>sell</code> and <code>withdraw</code> methods, which follow the same pattern. The reference file has them.</p>
 
-<pre class="aligned" data-lang="python">import math
+<pre class="aligned code" data-lang="python">import math
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -188,7 +188,7 @@ class Ledger:
 
 <p>Next, add a function to <code>edgelab/ledger.py</code> that runs an account through a price history. On the first day it deposits and buys at the close. On each ex-dividend date it credits the dividend and buys more shares with the cash. With <code>fractional=False</code> it buys whole shares only, as most brokers do for ETF purchases, and the remainder stays as cash.</p>
 
-<pre class="aligned" data-lang="python">def buy_and_hold(prices, ticker, deposit=100_000.0, reinvest=True,
+<pre class="aligned code" data-lang="python">def buy_and_hold(prices, ticker, deposit=100_000.0, reinvest=True,
                  fractional=False, fee=0.0, deposits=None):
     extra = {pd.Timestamp(d): a for d, a in (deposits or {}).items()}
     missing = [d.date() for d in extra if d not in prices.index]
@@ -230,13 +230,13 @@ def _invest(ledger, date, ticker, price, fractional, fee):
 
 <p>To test the ledger, run:</p>
 
-<pre class="aligned" data-lang="bash">pytest tests/test_ledger.py</pre>
+<pre class="aligned code" data-lang="bash">pytest tests/test_ledger.py</pre>
 
 <p>The tests check the arithmetic of each entry, that an overspend raises an error, and one known answer that the next section explains. All of them pass before you continue.</p>
 
 <p>To run the account, run Step 2 of the notebook:</p>
 
-<pre class="aligned" data-lang="python">from edgelab import ledger
+<pre class="aligned code" data-lang="python">from edgelab import ledger
 
 account, daily = ledger.buy_and_hold(spy, "SPY", deposit=100_000)
 print(account.journal().head(4)[["date", "kind", "quantity", "price", "amount", "cash_after"]])
@@ -244,7 +244,7 @@ print(daily.tail(1))</pre>
 
 <p>The output is similar to the following:</p>
 
-<pre class="aligned">        date      kind  quantity    price       amount   cash_after
+<pre class="aligned code">        date      kind  quantity    price       amount   cash_after
 0 2015-01-02   deposit    0.0000   0.0000 100,000.0000 100,000.0000
 1 2015-01-02       buy  486.0000 205.4300 -99,838.9764     161.0236
 2 2015-03-20  dividend  486.0000   0.9310     452.4660     613.4896
@@ -261,7 +261,7 @@ date
 
 <p>Decide the tolerance before you look. A reasonable rule is that the two total returns agree to within 0.5 percentage points over 11 years. Then run Step 3:</p>
 
-<pre class="aligned" data-lang="python">from edgelab import returns as R
+<pre class="aligned code" data-lang="python">from edgelab import returns as R
 
 _, exact = ledger.buy_and_hold(spy, "SPY", deposit=100_000, fractional=True)
 check = pd.Series({
@@ -274,7 +274,7 @@ print(check)</pre>
 
 <p>The output is similar to the following:</p>
 
-<pre class="aligned">price only (close)          2.3195
+<pre class="aligned code">price only (close)          2.3195
 Yahoo adjusted close        2.9974
 ledger, fractional shares   3.0009
 ledger, whole shares        2.9945</pre>
@@ -295,7 +295,7 @@ ledger, whole shares        2.9945</pre>
 
 <p>Write <code>edgelab/returns.py</code>. Each function is short. The work is in knowing which one answers which question.</p>
 
-<pre class="aligned" data-lang="python">import numpy as np
+<pre class="aligned code" data-lang="python">import numpy as np
 import pandas as pd
 from scipy.optimize import brentq
 
@@ -357,7 +357,7 @@ def max_drawdown(equity):
 
 <p>To summarize the account, run Step 4. The output is similar to the following:</p>
 
-<pre class="aligned">final equity                     399,448.7795
+<pre class="aligned code">final equity                     399,448.7795
 total return                           2.9945
 CAGR                                   0.1342
 time-weighted return                   2.9945
@@ -374,12 +374,12 @@ worst drawdown date                2020-03-23</pre>
 
 <p>To print the ledger's view of each line, run Step 5:</p>
 
-<pre class="aligned" data-lang="python">last = {"SPY": spy["close"].iloc[-1]}
+<pre class="aligned code" data-lang="python">last = {"SPY": spy["close"].iloc[-1]}
 print(account.exposures(last))</pre>
 
 <p>The output is similar to the following:</p>
 
-<pre class="aligned">                     capital     notional  collateral     exposure
+<pre class="aligned code">                     capital     notional  collateral     exposure
 line
 SPY, 585 shares 398,923.1900 398,923.1900      0.0000 398,923.1900
 cash                525.5895       0.0000      0.0000       0.0000</pre>
@@ -392,12 +392,12 @@ cash                525.5895       0.0000      0.0000       0.0000</pre>
 
 <p>Run the exercise cell:</p>
 
-<pre class="aligned" data-lang="python">_, topped = ledger.buy_and_hold(spy, "SPY", deposit=100_000,
+<pre class="aligned code" data-lang="python">_, topped = ledger.buy_and_hold(spy, "SPY", deposit=100_000,
                                 deposits={"2020-03-23": 20_000})</pre>
 
 <p>The output is similar to the following:</p>
 
-<pre class="aligned">final equity                     466,094.7461
+<pre class="aligned code">final equity                     466,094.7461
 time-weighted return                   2.9975
 money-weighted return (annual)         0.1403
 CAGR of the original account           0.1342</pre>
@@ -418,7 +418,7 @@ CAGR of the original account           0.1342</pre>
 
 <p>A research project is a history of decisions. Version control is how quant teams keep that history. To save this session's work, run:</p>
 
-<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
 git commit -m "Session 1: ledger, returns and the known-answer check"</pre>
 
 <h2 id="check-your-understanding">Check your understanding</h2>

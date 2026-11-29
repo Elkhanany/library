@@ -43,7 +43,7 @@
 
 <p>Create <code>edgelab/registry.py</code>. A registry is an append-only file with one line per backtest. It records the hypothesis, the parameters, the sample, the number of returns per year, and the per-period statistics the tests need: mean, standard deviation, Sharpe ratio, skew and kurtosis.</p>
 
-<pre class="aligned" data-lang="python">import json
+<pre class="aligned code" data-lang="python">import json
 from itertools import combinations
 from pathlib import Path
 
@@ -97,7 +97,7 @@ class Registry:
 
 <p>To log Candidate B's lookbacks from 1 to 12 months, run Step 1. The output is similar to the following:</p>
 
-<pre class="aligned">                params    n  sharpe    skew  kurtosis  annual_sharpe
+<pre class="aligned code">                params    n  sharpe    skew  kurtosis  annual_sharpe
 0   {'lookback': '1m'}  119  0.0966  0.8299    6.3563         0.3347
 1   {'lookback': '2m'}  119  0.1447  0.8163    7.4567         0.5012
 2   {'lookback': '3m'}  119  0.1294  0.8339    6.6481         0.4481
@@ -112,7 +112,7 @@ Trend trials logged: 6  months each: 119</pre>
 
 <p>Each variant's return is already in excess of cash, so against cash the benchmark is zero. Add wrappers for arch's two tests to <code>edgelab/registry.py</code>. arch works with losses, where lower is better, so the wrappers negate returns:</p>
 
-<pre class="aligned" data-lang="python">def spa_test(returns, benchmark=None, reps=2000, seed=0):
+<pre class="aligned code" data-lang="python">def spa_test(returns, benchmark=None, reps=2000, seed=0):
     from arch.bootstrap import SPA
 
     bench = benchmark if benchmark is not None else pd.Series(0.0, index=returns.index)
@@ -133,7 +133,7 @@ def stepm_test(returns, benchmark=None, reps=2000, seed=0):
 
 <p>Run Step 2. The output is similar to the following:</p>
 
-<pre class="aligned">SPA p-values against cash: {'lower': 0.022, 'consistent': 0.022, 'upper': 0.022}
+<pre class="aligned code">SPA p-values against cash: {'lower': 0.022, 'consistent': 0.022, 'upper': 0.022}
 StepM, variants that beat cash: ['2m', '6m']
 SPA p-values against the passive twin: {'lower': 0.6408, 'consistent': 0.939, 'upper': 0.946}</pre>
 
@@ -157,7 +157,7 @@ SPA p-values against the passive twin: {'lower': 0.6408, 'consistent': 0.939, 'u
 
 <p>where γ ≈ 0.5772 is the Euler–Mascheroni constant. Add the three functions to <code>edgelab/registry.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def expected_max_sharpe(n_trials, sharpe_variance):
+<pre class="aligned code" data-lang="python">def expected_max_sharpe(n_trials, sharpe_variance):
     if n_trials &lt; 2:
         return 0.0
     z = st.norm.ppf
@@ -180,7 +180,7 @@ def deflated_sharpe(sharpe, n_obs, skew, kurtosis, n_trials, sharpe_variance):
 
 <p>Run Step 3. The output is similar to the following:</p>
 
-<pre class="aligned">variant with the best Sharpe       6m
+<pre class="aligned code">variant with the best Sharpe       6m
 trials                              6
 variance of trial Sharpes      0.0017
 dtype: object
@@ -196,7 +196,7 @@ dtype: object
 
 <p>PBO asks whether picking the in-sample winner helps out of sample. Cut the data into S blocks. For every way of choosing half the blocks as the in-sample set, find the best variant in sample, then rank it out of sample. If the winner usually ranks in the bottom half out of sample, choosing it is overfitting. PBO is the share of splits where that happens. Add it to <code>edgelab/registry.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def pbo(returns, n_blocks=16):
+<pre class="aligned code" data-lang="python">def pbo(returns, n_blocks=16):
     m = returns.dropna().to_numpy()
     blocks = np.array_split(np.arange(len(m)), n_blocks)
     n_var = m.shape[1]
@@ -215,13 +215,13 @@ dtype: object
 
 <p>With 10 blocks there are 252 ways to choose 5; with 16 blocks there are 12,870. To run the tests, run:</p>
 
-<pre class="aligned" data-lang="bash">pytest tests/test_registry.py</pre>
+<pre class="aligned code" data-lang="bash">pytest tests/test_registry.py</pre>
 
 <p>The tests check PBO on two cases with known answers. For 20 variants of pure noise, PBO is near 0.5. When one variant has a real drift, PBO is below 0.1. The SPA tests check the same two cases.</p>
 
 <p>Now run Step 4. It computes PBO for Candidate B's lookbacks, then for 20 moving-average rules on SPY: fast windows from 10 to 50 days and slow windows from 100 to 250. The output is similar to the following:</p>
 
-<pre class="aligned">Trend variants: {'pbo': 0.753968253968254, 'splits': 252, 'median_logit': -0.9162907318741551}
+<pre class="aligned code">Trend variants: {'pbo': 0.753968253968254, 'splits': 252, 'median_logit': -0.9162907318741551}
 Moving-average sweep: best 10/100 0.912  median 0.654
 Moving-average sweep: {'pbo': 0.6774669774669775, 'splits': 12870, 'median_logit': -0.6931471805599454}
 SPA p-values against cash: {'lower': 0.013, 'consistent': 0.013, 'upper': 0.013}
@@ -235,7 +235,7 @@ SPA p-values against holding SPY: {'lower': 0.741, 'consistent': 0.9965, 'upper'
 
 <p>The six lookbacks are not the only trials behind Candidate B. Every strategy the workshop has backtested is a draw from the same researchers' search, and the deflated Sharpe ratio asks for all of them. Step 5 logs the ones with return series: the 20 moving-average rules, Candidate A's top quintile from Session 7, and Candidate C's sector reversal from Session 8. Candidate D, the pair from Session 9, failed its cointegration test before any backtest, so it has no returns to log. It still counts as an idea tried. Because their frequencies differ, Step 5 measures the spread of the trials' annualized Sharpe ratios, then converts it to monthly units for the 6-month lookback. The output is similar to the following:</p>
 
-<pre class="aligned">                    trials  best_annual_Sharpe
+<pre class="aligned code">                    trials  best_annual_Sharpe
 hypothesis
 trend                    6              0.5459
 SPY timing              20              0.9116
@@ -260,7 +260,7 @@ every trial logged, N = 28                             0.4241                   
 
 <h2 id="commit-your-work">Commit your work</h2>
 
-<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
 git commit -m "Session 12: trial registry, SPA, deflated Sharpe and PBO"</pre>
 
 <h2 id="check-your-understanding">Check your understanding</h2>

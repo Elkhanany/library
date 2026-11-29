@@ -51,7 +51,7 @@
 
 <p>Create <code>edgelab/pairs.py</code>:</p>
 
-<pre class="aligned" data-lang="python">import numpy as np
+<pre class="aligned code" data-lang="python">import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from statsmodels.tsa.stattools import adfuller, coint
@@ -89,7 +89,7 @@ def adf_pvalue(series):
 
 <p>Add a function to <code>edgelab/pairs.py</code> that runs the tests on pairs of independent random walks, which are never cointegrated. It shows what the tests report when there is nothing to find:</p>
 
-<pre class="aligned" data-lang="python">def random_walk_pairs(n, trials=200, seed=0):
+<pre class="aligned code" data-lang="python">def random_walk_pairs(n, trials=200, seed=0):
     rng = np.random.default_rng(seed)
     coint_rejects, adf_rejects, lives = 0, 0, []
     for _ in range(trials):
@@ -109,7 +109,7 @@ def adf_pvalue(series):
 
 <p>Next, the Kalman filter. This part is an optional deep dive: the verdict on Candidate D does not depend on it. A fixed hedge ratio assumes the relation never changes. A <strong>Kalman filter</strong> treats the hedge ratio and intercept as hidden states that drift a little each day. It updates its estimate of them as each new pair of prices arrives. Its estimate for a day uses that day's prices, and nothing later. A trading signal for a day must therefore use the previous day's estimate. Add it to <code>edgelab/pairs.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def kalman_hedge_ratio(y, x, delta=1e-5):
+<pre class="aligned code" data-lang="python">def kalman_hedge_ratio(y, x, delta=1e-5):
     from pykalman import KalmanFilter
 
     obs = np.vstack([x.to_numpy(), np.ones(len(x))]).T[:, np.newaxis, :]
@@ -129,7 +129,7 @@ def adf_pvalue(series):
 
 <p>Before testing Lilly and Novo Nordisk, test the tools on two simulated pairs. In the first, y equals 2x + 5 plus a stationary noise term, so it is cointegrated with a hedge ratio of 2. In the second, y and x are independent random walks. To run the tests, run:</p>
 
-<pre class="aligned" data-lang="bash">pytest tests/test_pairs.py</pre>
+<pre class="aligned code" data-lang="bash">pytest tests/test_pairs.py</pre>
 
 <p>The tests require that:</p>
 
@@ -148,7 +148,7 @@ def adf_pvalue(series):
 
 <p>To compare correlation and growth, run Step 1. The output is similar to the following:</p>
 
-<pre class="aligned">correlation of daily returns    0.4071
+<pre class="aligned code">correlation of daily returns    0.4071
 correlation of log prices       0.9418
 LLY growth                     17.6977
 NVO growth                      2.0066</pre>
@@ -157,7 +157,7 @@ NVO growth                      2.0066</pre>
 
 <p>Before you run Step 2, write in your journal whether you expect the two prices to be cointegrated. To test for cointegration over the whole period and in each half, run Step 2. The output is similar to the following:</p>
 
-<pre class="aligned">           t_stat  pvalue  hedge_ratio  intercept
+<pre class="aligned code">           t_stat  pvalue  hedge_ratio  intercept
 2015-2025 -0.2008  0.9800       1.3938     0.2649
 2015-2019 -0.7637  0.9393       0.4743     2.9305
 2020-2025  0.6707  0.9935       1.2091     1.0607
@@ -170,7 +170,7 @@ r &lt;= 1 0.0335   3.8415   False</pre>
 
 <p>To read the spread built from the full-period hedge ratio, run Step 3. The output is similar to the following:</p>
 
-<pre class="aligned">Engle-Granger p-value       0.9800
+<pre class="aligned code">Engle-Granger p-value       0.9800
 b                          -0.0003
 t-statistic of b           -0.1993
 half-life (days)        2,209.3140
@@ -182,7 +182,7 @@ spread sd, whole period   0.3137</pre>
 
 <p>To see what the same tests report when there is certainly nothing to find, run Step 4. It simulates 200 pairs of independent random walks, each as long as the real sample. The output is similar to the following:</p>
 
-<pre class="aligned">trials                    200.0000
+<pre class="aligned code">trials                    200.0000
 coint rejects at 5%         0.0650
 plain ADF rejects at 5%     0.1450
 finite half-life            0.9950
@@ -198,7 +198,7 @@ median finite half-life   246.7358</pre>
 
 <p>To see how a Kalman filter tracks the relation, run Step 5. The output is similar to the following:</p>
 
-<pre class="aligned">date
+<pre class="aligned code">date
 2015   1.1277
 2016   0.8223
 2017   0.6612
@@ -233,7 +233,7 @@ Name: hedge ratio at year end, dtype: float64</pre>
 
 <h2 id="commit-your-work">Commit your work</h2>
 
-<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
 git commit -m "Session 9: cointegration tests; Candidate D rejected"</pre>
 
 <h2 id="check-your-understanding">Check your understanding</h2>

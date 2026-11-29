@@ -181,8 +181,12 @@ def sidebar_head(page, slug=None, contents="contents.html", keys=True, prefix=""
     down)."""
     esc = html.escape
     if page != "chapter":
+        # The contents page is headed by the book's word for its parts:
+        # "Parts", or the workshop's "Modules" (book.json "names").
+        name = (BOOK.parts_name[:1].upper() + BOOK.parts_name[1:]
+                if page == "contents" else PAGE_NAMES[page])
         return (f'  <a class="sb-home" href="{prefix}index.html">\u2190 {esc(TITLE)}</a>\n'
-                f'  <div class="sb-folio"><p class="sb-title">{PAGE_NAMES[page]}</p></div>')
+                f'  <div class="sb-folio"><p class="sb-title">{name}</p></div>')
     row = next(f for f in FLAT if f[1] == slug)
     part = row[3]
     long_ = f' title="{esc(part)}"' if len(part) > 52 else ""

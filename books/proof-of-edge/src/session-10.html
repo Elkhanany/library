@@ -63,7 +63,7 @@
 
 <p>Create <code>edgelab/pit.py</code> and start it with the calendar check:</p>
 
-<pre class="aligned" data-lang="python">import io
+<pre class="aligned code" data-lang="python">import io
 import urllib.request
 
 import numpy as np
@@ -84,7 +84,7 @@ def session_gaps(index, calendar="XNYS"):
 
 <p>exchange-calendars was installed with the other libraries in Session 0. Run Step 1 of the notebook. The output is the following:</p>
 
-<pre class="aligned">{'NYSE sessions': 2766, 'rows': 2766, 'missing': 0, 'extra': 0}</pre>
+<pre class="aligned code">{'NYSE sessions': 2766, 'rows': 2766, 'missing': 0, 'extra': 0}</pre>
 
 <p>SPY has one row for each of the 2,766 NYSE sessions from 2015 to 2025, with nothing missing and nothing extra. Run this check on every new data source before you use it.</p>
 
@@ -94,7 +94,7 @@ def session_gaps(index, calendar="XNYS"):
 
 <p>Add two functions to <code>edgelab/pit.py</code>: one to load a ticker's splits, and one to reconstruct the printed prices. On a day before an n-for-1 split, the printed price was n times the adjusted one.</p>
 
-<pre class="aligned" data-lang="python">def load_splits(ticker, refresh=False):
+<pre class="aligned code" data-lang="python">def load_splits(ticker, refresh=False):
     path = cache_dir() / f"{ticker}_splits.csv"
     if path.exists() and not refresh:
         return pd.read_csv(path, index_col="date", parse_dates=True)["split"]
@@ -114,7 +114,7 @@ def raw_from_adjusted(close, splits):
 
 <p><code>raw_from_adjusted</code> multiplies each day's price by every split ratio that comes after it. To see the result, run Step 2. The output is similar to the following:</p>
 
-<pre class="aligned">date
+<pre class="aligned code">date
 2021-07-20    4.0000
 2024-06-10   10.0000
 Name: split, dtype: float64
@@ -131,7 +131,7 @@ The same check, with Yahoo's split record: 0</pre>
 
 <p>A data source that misses a split leaves a jump in its history that looks like a crash or a windfall. Such a jump has a signature: the price changes by a ratio close to a whole number n, or to 1/n. Real days almost never do. Add a detector to <code>edgelab/pit.py</code>:</p>
 
-<pre class="aligned" data-lang="python">def split_errors(close, splits=None, tolerance=0.02, largest=20):
+<pre class="aligned code" data-lang="python">def split_errors(close, splits=None, tolerance=0.02, largest=20):
     ratio = (close / close.shift(1)).to_numpy()[:, None]
     n = np.arange(2, largest + 1)
     near = (np.abs(ratio * n - 1) &lt; tolerance) | (np.abs(ratio / n - 1) &lt; tolerance)
@@ -148,7 +148,7 @@ The same check, with Yahoo's split record: 0</pre>
 
 <p>Session 13 needs exactly that join: prices from 2005 to 2014 added to the workshop's window. Add a function to <code>edgelab/pit.py</code> that joins returns instead of levels. Within each download it keeps that download's own returns. At the seam it rebuilds the return from the printed close plus any dividend paid that day:</p>
 
-<pre class="aligned" data-lang="python">def splice_adjusted(early, late):
+<pre class="aligned code" data-lang="python">def splice_adjusted(early, late):
     r_early = early["adj_close"].pct_change()
     r_late = late["adj_close"].pct_change()
     r_late.iloc[0] = (late["close"].iloc[0] + late["dividends"].iloc[0]) / early["close"].iloc[-1] - 1
@@ -163,7 +163,7 @@ The same check, with Yahoo's split record: 0</pre>
 
 <p>Add a function to <code>edgelab/pit.py</code> that reads a company's 10-K filings and measures the delay between each fiscal year end and its filing date:</p>
 
-<pre class="aligned" data-lang="python">def filing_lags(ticker, form="10-K", n=10):
+<pre class="aligned code" data-lang="python">def filing_lags(ticker, form="10-K", n=10):
     from edgar import Company
 
     filings = Company(ticker).get_filings(form=form)
@@ -176,7 +176,7 @@ The same check, with Yahoo's split record: 0</pre>
 
 <p>To measure eight large companies over their last eight annual reports, run Step 3. The output is similar to the following:</p>
 
-<pre class="aligned">        min  median  max
+<pre class="aligned code">        min  median  max
 ticker
 AAPL     33 34.0000   38
 JNJ      45 46.5000   52
@@ -194,7 +194,7 @@ All filings: 64  median lag: 43.5 days</pre>
 
 <p>Before measuring survivorship in real data, measure it where you know the answer. Add a simulation to <code>edgelab/pit.py</code>, and run it on 5,000 stocks. Each follows geometric Brownian motion with an 8% drift, so its expected value grows by e^0.08 − 1 = 8.33% a year. Any stock that falls below a quarter of its starting price is delisted, and its holder keeps what is left.</p>
 
-<pre class="aligned" data-lang="python">def survivorship_simulation(n_stocks=1000, years=10, mu=0.08, sigma=0.40,
+<pre class="aligned code" data-lang="python">def survivorship_simulation(n_stocks=1000, years=10, mu=0.08, sigma=0.40,
                             delist_below=0.25, seed=0):
     rng = np.random.default_rng(seed)
     months = 12 * years
@@ -211,7 +211,7 @@ All filings: 64  median lag: 43.5 days</pre>
 
 <p>Before you run it, predict how much the survivors will overstate the truth. Then run Step 4. The output is similar to the following:</p>
 
-<pre class="aligned">true expected growth   0.0833
+<pre class="aligned code">true expected growth   0.0833
 full universe          0.0863
 survivors only         0.1147
 share delisted         0.2466</pre>
@@ -230,7 +230,7 @@ share delisted         0.2466</pre>
 
 <p>Add the functions to <code>edgelab/pit.py</code>. <code>sp500_members</code> reads the list from Wikipedia, with the date each company joined. The index changes every few weeks. By default, the function returns the snapshot in <code>snapshots/</code>, downloaded on November 29, 2026, so every participant gets the same list. <code>snapshot=False</code> downloads today's list instead. <code>joined_by</code> keeps the members that had joined by a date. <code>equal_weight</code> builds an equal-weight portfolio, rebalanced each quarter to match RSP.</p>
 
-<pre class="aligned" data-lang="python">from pathlib import Path
+<pre class="aligned code" data-lang="python">from pathlib import Path
 
 SNAPSHOT = Path(__file__).resolve().parents[1] / "snapshots" / "sp500_members_2026-11-29.csv"
 
@@ -275,7 +275,7 @@ def equal_weight(prices, rebalance=None):
 
 <p>Downloading 500 tickers one at a time is slow. Add a batch loader to <code>edgelab/data.py</code>. It downloads all missing tickers in one call, caches each one separately, and returns the list of tickers Yahoo has no data for:</p>
 
-<pre class="aligned" data-lang="python">def _yahoo(symbol):
+<pre class="aligned code" data-lang="python">def _yahoo(symbol):
     return symbol.replace(".", "-")
 
 
@@ -320,7 +320,7 @@ def load_many(tickers, start=START, end=END, refresh=False):
 
 <p>To run the comparison, run Step 5. It prints download messages for any ticker without data, then output similar to the following:</p>
 
-<pre class="aligned">{'members on the list': 503, 'list downloaded': '2026-11-29', 'joined by 2015-01-01': 314, 'joined after': 189}
+<pre class="aligned code">{'members on the list': 503, 'list downloaded': '2026-11-29', 'joined by 2015-01-01': 314, 'joined after': 189}
 {'with prices from 2015-01-02': 457, 'of those, joined by 2015': 314, 'joined later': 143, 'no Yahoo data': 3}
 Adjusted histories with a split-sized move and no split: 0
                                          CAGR  growth of $1
@@ -365,7 +365,7 @@ RSP, which held the real members, compounded at 10.11%. The further 3.51-point g
 
 <h2 id="commit-your-work">Commit your work</h2>
 
-<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
 git commit -m "Session 10: calendar, splits, filing lags and survivorship"</pre>
 
 <h2 id="check-your-understanding">Check your understanding</h2>
