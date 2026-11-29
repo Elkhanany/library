@@ -6,6 +6,7 @@ Module II turns ideas from accounts, prices and relationships between assets int
 
 - read a company's statements from SEC filings and check that they tie together;
 - value a company on its filing date, and solve for the growth its price requires;
+- measure how fast a price absorbs news, with an event study timed by the filing's acceptance;
 - test a fundamental factor on survivorship-free sorted portfolios;
 - test technical signals as statistical features, with no look-ahead;
 - test two prices for cointegration before trading their spread.
@@ -24,7 +25,7 @@ The question for the account: *how does Lilly turn revenue into cash for its sha
 - Turn each financial statement into a tidy table.
 - Check that the balance sheet balances and that the cash flow statement reconciles.
 - Compute free cash flow, and compare it with what the company paid shareholders.
-- Record the filing date, the first day the numbers were public.
+- Record the filing date, the conservative date by which the numbers were public.
 
 ## Before you begin
 
@@ -76,7 +77,9 @@ def annual_report(ticker, fiscal_year=None):
     raise ValueError(f"No 10-K for {ticker} with fiscal year {fiscal_year}.")
 ```
 
-`annual_report` returns the filing date as well as the statements. The fiscal year ends on December 31, but the 10-K is filed weeks later. Until then, nobody outside the company knew these numbers. Session 6 uses the filing date as the day of its valuation, and Session 10 builds a whole module on that discipline.
+`annual_report` returns the filing date as well as the statements. The fiscal year ends on December 31, but the 10-K is filed weeks later. By the filing date, the audited statements were certainly public, so it is the conservative date for a backtest to use them.
+
+The headline numbers often come out earlier. A company furnishes its earnings release on Form 8-K, usually one to four weeks before the 10-K. Lilly released its fiscal 2024 results on February 6, 2025, at 7:05 AM, and filed the 10-K on February 19. A backtest that waits for the 10-K is late but never early. Session 6 uses the filing date as the day of its valuation and measures how the price reacted to the earnings releases. Session 10 builds a whole module on that discipline.
 
 edgartools returns each statement as a table with many columns, including rows that are only headings and rows that break a total into segments. Add a function to `edgelab/fundamentals.py` that keeps one row per reported line, and a function that finds a line by name:
 
@@ -207,7 +210,7 @@ level_gap      0.0000      0.0000
 
 Every gap is zero, in both years. Your reader takes the right numbers from the right rows.
 
-The balance sheet also says something about the business. Equity is $14.27 billion against $78.71 billion of assets: Lilly finances most of its assets with liabilities, not with shareholders' money.
+The balance sheet also says something about the business. Equity is $14.27 billion against $78.71 billion of assets: Lilly finances most of its assets with liabilities, not with shareholders' money. Equity is small partly because buybacks and dividends have returned much of the company's past earnings to shareholders.
 
 ## Follow revenue to cash for shareholders
 
@@ -219,7 +222,7 @@ def shareholder_cash(income, cash_flow, period):
     net_income = line(income, "NetIncome", period)
     operating = line(cash_flow, "NetCashProvidedByUsedInOperatingActivities", period)
     capex = line(cash_flow, "CapitalExpenses", period)
-    dividends = line(cash_flow, "PaymentsOfDividends", period)
+    dividends = line(cash_flow, "CommonDividendsPaid", period)
     buybacks = line(cash_flow, "PaymentsForRepurchaseOfCommonStock", period)
     fcf = operating + capex
     return pd.Series({
@@ -235,7 +238,9 @@ def shareholder_cash(income, cash_flow, period):
     })
 ```
 
-The cash flow statement reports money paid out as negative numbers. The function flips the signs, so every line in the summary reads as a positive amount.
+The cash flow statement reports money paid out as negative numbers. The function flips the signs, so every line in the summary reads as a positive amount. It finds dividends by edgartools' standard name, `CommonDividendsPaid`, because companies tag them differently: Lilly as `PaymentsOfDividends`, Pfizer as `PaymentsOfOrdinaryDividends`.
+
+Before you run Step 5, write a prediction in your journal: in 2024, did Lilly pay its shareholders more or less than its free cash flow?
 
 To follow the cash, run Step 5. The output is similar to the following:
 
@@ -262,19 +267,33 @@ Follow the 2024 column down:
 
 The difference came from financing: the financing line in Step 4 is a net inflow of $1.23 billion, after paying for the dividends and buybacks. In 2023 the payout was 6.08 times free cash flow. For two years, Lilly paid shareholders more than its business generated in free cash, and financed the rest.
 
-A screen that ranks stocks by dividend yield or buybacks would have scored Lilly well. Its free cash flow tells a different story. Session 6 asks what the share price assumed about that free cash flow.
+From the outside, the dividend kept rising and buybacks grew. Only the free cash flow shows that borrowing paid for part of them.
+
+### What free cash flow leaves out
+
+Operating cash flow minus capital expenditure is the textbook definition, and the one this workshop uses. For a drug company it leaves out two large uses of cash. Lilly buys drug candidates from other companies before they reach the market, as **acquired in-process research and development**. Net income counts that cost as an expense, but the cash flow statement adds it back in operating cash flow and reports the payment under investing. Lilly also buys whole companies. To see both, run Step 6. The output is similar to the following:
+
+```
+free cash flow                 3.7601
+purchases of in-process R&D    3.3458
+acquisitions of businesses     0.9477
+free cash flow after both     -0.5334
+dtype: float64
+```
+
+After paying for the drugs and companies it bought, Lilly's 2024 free cash flow was −$0.53 billion. Which definition is right depends on the question. Buying pipelines is part of how a large drug company stays in business, so for valuation the stricter number is the more honest one. Session 6 uses the textbook definition and shows how much the answer depends on that choice.
 
 ## Exercises
 
-1. Run Steps 2 to 5 for fiscal 2025 with `FU.annual_report("LLY", 2025)`. When was it filed, and how did free cash flow change?
-2. Run the same checks on Novo Nordisk. It files a 20-F, the annual report for foreign companies, instead of a 10-K. Change the form in `annual_report` and see which concepts differ.
+1. Run Steps 2 to 6 for fiscal 2025 with `FU.annual_report("LLY", 2025)`, and set `P, P0 = "2025-12-31", "2024-12-31"`. When was it filed, and how did free cash flow change?
+2. Run the same checks on Pfizer (PFE), which also files a 10-K under US accounting rules. Then try Merck (MRK). Which check fails, and why? Extend `balance_check` to use the reported total of liabilities and equity, `LiabilitiesAndStockholdersEquity`, when no total for liabilities exists. Novo Nordisk is harder: it files a 20-F under international accounting standards, in Danish kroner, so the US concept names do not apply.
 3. Find the revenue lines for single products. They are in the income statement's dimensional rows, which `statement` drops. Read them from `fin.income_statement().to_dataframe()` where `dimension` is true.
 4. Compute capital expenditure as a share of revenue for 2023 and 2024. What does the change say about the company's plans?
 
 ## Commit your work
 
 ```bash
-git add edgelab tests notebooks
+git add edgelab tests notebooks research
 git commit -m "Session 5: statements from SEC filings, identity checks and free cash flow"
 ```
 
@@ -284,7 +303,7 @@ git commit -m "Session 5: statements from SEC filings, identity checks and free 
 
     <details><summary>Answer</summary>
 
-    The numbers become public on the filing date. Using them earlier uses information nobody outside the company had.
+    Nobody outside the company had the numbers at the fiscal year end. By the filing date they were certainly public. The earnings release on Form 8-K usually came a few weeks earlier, so the filing date is late but never early.
 
     </details>
 
@@ -307,9 +326,10 @@ git commit -m "Session 5: statements from SEC filings, identity checks and free 
 ## Summary
 
 - 10-K statements are XBRL data. edgartools reads them from SEC EDGAR, which requires you to identify yourself.
-- The filing date, February 19, 2025 for Lilly's fiscal 2024 report, is the first day the numbers were public.
+- The filing date, February 19, 2025 for Lilly's fiscal 2024 report, is the conservative date by which the numbers were public. The earnings release on Form 8-K came 13 days earlier.
 - The balance sheet balanced and the cash flows reconciled to the dollar, in both years.
 - In 2024, Lilly turned $45.04 billion of revenue into $3.76 billion of free cash flow and paid shareholders $7.18 billion, 1.91 times as much.
+- After $3.35 billion for acquired in-process research and development and $0.95 billion for acquisitions, free cash flow was −$0.53 billion.
 
 ## Next session
 

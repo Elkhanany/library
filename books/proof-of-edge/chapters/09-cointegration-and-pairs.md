@@ -8,7 +8,8 @@ The question for the account: *do these two prices move together closely enough 
 
 - Explain why highly correlated prices can drift apart permanently.
 - Test for cointegration with the Engle–Granger and Johansen tests.
-- Estimate the half-life of a spread from an AR(1) regression.
+- Measure how fast a spread reverts, and report a half-life only after a test rejects a unit root.
+- Calibrate the tests on pairs that are never cointegrated.
 - Estimate a time-varying hedge ratio with a Kalman filter in pykalman.
 - Decide whether Candidate D goes to validation.
 
@@ -23,14 +24,20 @@ The question for the account: *do these two prices move together closely enough 
 
 Two prices that both trend upward are highly correlated, whatever they are. Their correlation measures that they rose together, not that they stay together. Regressing one trending series on another produces a high R-squared even when the two are unrelated, which Clive Granger and Paul Newbold (1974) called a spurious regression.
 
-A pairs trade needs the gap itself to be stable. Two prices are **cointegrated** if some combination of them, the **spread** y − β·x, is stationary. A stationary series has a fixed mean and variance, and its deviations come back. β is the **hedge ratio**, the amount of x held against each unit of y. Cointegration is about the levels of the prices, not about their daily returns.
+A pairs trade needs the gap itself to be stable. Two prices are **cointegrated** if some combination of them, the **spread** y − β·x, is stationary. A stationary series has a fixed mean and variance, and its deviations come back. Cointegration is about the levels of the prices, not about their daily returns.
+
+The opposite of stationary, for these tests, is a **unit root**. A series with a unit root keeps every shock forever: it wanders like a random walk and has no mean to return to. A cointegration test asks whether the spread has a unit root. Its null hypothesis is that it does, so a small p-value is evidence that the spread reverts.
+
+β is the **hedge ratio**. This session uses log prices, so β is a ratio of dollar exposures: hold β dollars of x against each dollar of y. As prices move, the dollar amounts drift apart, and keeping the ratio requires rebalancing.
 
 Robert Engle and Clive Granger (1987) gave the first test, in two steps:
 
 1. Regress y on x to estimate β.
 1. Test whether the residual spread is stationary.
 
-Søren Johansen's test (1988) treats both prices symmetrically and counts how many cointegrating relations exist. With two prices, the answer is 0 or 1.
+Søren Johansen's test (1988) treats both prices symmetrically and counts how many cointegrating relations exist. With two prices, the answer is 0 or 1. For each candidate count r, its **trace statistic** measures how much better the data fit with more than r relations. A trace above its critical value rejects "at most r relations".
+
+The second step of Engle–Granger has a trap. The hedge ratio was fitted to make the spread as small as possible, so the spread looks more stationary than it is. A plain augmented Dickey–Fuller (ADF) test of it rejects too often. statsmodels' `coint` uses critical values that allow for the fitting, and `engle_granger` reports its p-value. Keep the plain ADF test for a series you did not fit: a price, a return, or a spread whose hedge ratio was fixed in advance.
 
 ## Write the module
 
@@ -58,20 +65,45 @@ def johansen(prices, lags=1):
                         index=[f"r <= {i}" for i in range(prices.shape[1])])
 
 
-def half_life(spread):
+def reversion(spread):
     s = spread.dropna()
     fit = sm.OLS(s.diff().iloc[1:], sm.add_constant(s.shift(1).iloc[1:])).fit()
     b = float(fit.params.iloc[1])
-    return float(-np.log(2) / np.log(1 + b)) if -1 < b < 0 else float("inf")
+    life = float(-np.log(2) / np.log(1 + b)) if -1 < b < 0 else float("inf")
+    return {"b": b, "t_stat": float(fit.tvalues.iloc[1]), "half_life": life}
 
 
 def adf_pvalue(series):
     return float(adfuller(series.dropna())[1])
 ```
 
-The **half-life** comes from regressing each day's change in the spread on the previous day's level: Δs_t = a + b·s_(t−1) + e. If b is negative, the spread is pulled back toward its mean, and a deviation halves in −ln 2 / ln(1 + b) days. If b is zero or positive, nothing pulls it back, and the function returns infinity.
+`reversion` regresses each day's change in the spread on the previous day's level: Δs_t = a + b·s_(t−1) + e. If b is negative, the spread is pulled back toward its mean, and a deviation halves in −ln 2 / ln(1 + b) days, the **half-life**. If b is zero or positive, nothing pulls it back, and the function returns infinity.
 
-Next, the Kalman filter. This part is an optional deep dive: the verdict on Candidate D does not depend on it. A fixed hedge ratio assumes the relation never changes. A **Kalman filter** treats the hedge ratio and intercept as hidden states that drift a little each day. It updates its estimate of them as each new pair of prices arrives. It uses only past data at every step, so it is safe to trade on. Add it to `edgelab/pairs.py`:
+The t-statistic of b is the Dickey–Fuller statistic. Under a unit root it does not follow the normal distribution, so −1.96 is the wrong yardstick: the 5% critical value for a spread with a fitted hedge ratio is about −3.3. A half-life means something only after a test rejects a unit root. Without that, a negative b is just noise.
+
+Add a function to `edgelab/pairs.py` that runs the tests on pairs of independent random walks, which are never cointegrated. It shows what the tests report when there is nothing to find:
+
+```python
+def random_walk_pairs(n, trials=200, seed=0):
+    rng = np.random.default_rng(seed)
+    coint_rejects, adf_rejects, lives = 0, 0, []
+    for _ in range(trials):
+        y = pd.Series(np.cumsum(rng.normal(0, 0.01, n)))
+        x = pd.Series(np.cumsum(rng.normal(0, 0.01, n)))
+        eg = engle_granger(y, x)
+        spread = y - eg["hedge_ratio"] * x
+        coint_rejects += eg["pvalue"] < 0.05
+        adf_rejects += adf_pvalue(spread) < 0.05
+        lives.append(reversion(spread)["half_life"])
+    lives = np.array(lives)
+    finite = lives[np.isfinite(lives)]
+    return {"trials": trials, "coint rejects at 5%": coint_rejects / trials,
+            "plain ADF rejects at 5%": adf_rejects / trials,
+            "finite half-life": len(finite) / trials,
+            "median finite half-life": float(np.median(finite))}
+```
+
+Next, the Kalman filter. This part is an optional deep dive: the verdict on Candidate D does not depend on it. A fixed hedge ratio assumes the relation never changes. A **Kalman filter** treats the hedge ratio and intercept as hidden states that drift a little each day. It updates its estimate of them as each new pair of prices arrives. Its estimate for a day uses that day's prices, and nothing later. A trading signal for a day must therefore use the previous day's estimate. Add it to `edgelab/pairs.py`:
 
 ```python
 def kalman_hedge_ratio(y, x, delta=1e-5):
@@ -79,7 +111,7 @@ def kalman_hedge_ratio(y, x, delta=1e-5):
 
     obs = np.vstack([x.to_numpy(), np.ones(len(x))]).T[:, np.newaxis, :]
     kf = KalmanFilter(n_dim_obs=1, n_dim_state=2,
-                      initial_state_mean=np.zeros(2), initial_state_covariance=np.ones((2, 2)),
+                      initial_state_mean=np.zeros(2), initial_state_covariance=np.eye(2),
                       transition_matrices=np.eye(2),
                       transition_covariance=delta / (1 - delta) * np.eye(2),
                       observation_matrices=obs, observation_covariance=1.0)
@@ -87,7 +119,9 @@ def kalman_hedge_ratio(y, x, delta=1e-5):
     return pd.DataFrame(means, index=y.index, columns=["hedge_ratio", "intercept"])
 ```
 
-`delta` sets how fast the hedge ratio may move. A larger value tracks changes faster and is noisier. The model's observation equation is y_t = β_t·x_t + α_t + noise, written as a one-row matrix [x_t, 1] for each day.
+The model's observation equation is y_t = β_t·x_t + α_t + noise, written as a one-row matrix [x_t, 1] for each day. The noise variance is fixed at 1. `delta` sets the variance of each day's step in the hedge ratio and intercept, relative to that noise. Only the ratio matters to the estimates. A larger `delta` tracks changes faster and is noisier.
+
+The initial state covariance is the identity matrix: at the start, the filter is unsure of both the hedge ratio and the intercept, and their errors are unrelated. The first version used a matrix of ones. That matrix is singular: it told the filter the two errors were perfectly correlated, so it could not separate them.
 
 ## Check the tools on pairs you understand
 
@@ -103,6 +137,7 @@ The tests require that:
 - Engle–Granger does not find the second pair (p > 0.05).
 - Johansen counts exactly one relation in the first pair.
 - The half-life of an AR(1) process with coefficient 0.9 is ln 2 / −ln 0.9 = 6.6 periods, within 10%.
+- On independent random walks, `coint` rejects close to 5% of the time, and a plain ADF test of the fitted spread rejects more often.
 - The Kalman filter's hedge ratio settles near 2.
 
 Tests on data with a known answer tell you the tools work. They also tell you what a positive result looks like, so you can recognize a negative one.
@@ -120,7 +155,7 @@ NVO growth                      2.0066
 
 The log prices have a correlation of 0.94, which looks like a close pair. It is the spurious kind. Both prices rose over the decade, so their levels moved together, but Lilly grew 1,770% and Novo Nordisk 201%. Their daily returns have a correlation of only 0.41.
 
-To test for cointegration over the whole period and in each half, run Step 2. The output is similar to the following:
+Before you run Step 2, write in your journal whether you expect the two prices to be cointegrated. To test for cointegration over the whole period and in each half, run Step 2. The output is similar to the following:
 
 ```
            t_stat  pvalue  hedge_ratio  intercept
@@ -133,43 +168,61 @@ r <= 0 3.0696  15.4943   False
 r <= 1 0.0335   3.8415   False
 ```
 
-No test finds cointegration. The Engle–Granger p-values are 0.98, 0.94 and 0.99, far from any threshold. The Johansen trace statistic is 3.07 against a 95% critical value of 15.49, so even "no relation" cannot be rejected. The estimated hedge ratio changes from 0.47 in the first half to 1.21 in the second. A relation that cannot keep its own ratio steady is not one to trade.
+No test finds cointegration. The Engle–Granger p-values are 0.98, 0.94 and 0.99, far from any threshold. The Johansen trace statistic for "at most 0 relations" is 3.07, against a 95% critical value of 15.49. So the test cannot reject that there is no relation at all. The estimated hedge ratio changes from 0.47 in the first half to 1.21 in the second. A relation that cannot keep its own ratio steady is not one to trade.
 
 To read the spread built from the full-period hedge ratio, run Step 3. The output is similar to the following:
 
 ```
-ADF p-value of the spread       0.9386
-half-life (days)            2,209.3140
+Engle-Granger p-value       0.9800
+b                          -0.0003
+t-statistic of b           -0.1993
+half-life (days)        2,209.3140
 spread mean, 2015-2019    0.1980
 spread mean, 2020-2025    0.3208
 spread sd, whole period   0.3137
 ```
 
-The augmented Dickey–Fuller test cannot reject a unit root in the spread (p = 0.94). Its estimated half-life is 2,209 trading days, nearly nine years. The mean of the spread shifted between the two halves by 0.12 in log terms. A trader waiting for this gap to close would have waited longer than the whole sample.
+The coefficient b is slightly negative, so `reversion` returns a finite half-life of 2,209 trading days. Do not read it. The t-statistic of b is −0.20, nowhere near the critical value of about −3.3, and the Engle–Granger p-value is 0.98. The test cannot reject a unit root, so the spread has no measured mean to revert to. The mean of the spread also shifted between the two halves, by 0.12 in log terms.
 
-To see how a Kalman filter tracks the relation, run Step 4. The output is similar to the following:
+To see what the same tests report when there is certainly nothing to find, run Step 4. It simulates 200 pairs of independent random walks, each as long as the real sample. The output is similar to the following:
+
+```
+trials                    200.0000
+coint rejects at 5%         0.0650
+plain ADF rejects at 5%     0.1450
+finite half-life            0.9950
+median finite half-life   246.7358
+```
+
+Three lessons follow:
+
+- `coint` rejected in 6.5% of the pairs, close to the 5% it promises.
+- A plain ADF test of the fitted spread rejected in 14.5%, nearly three times as often. That is the trap of testing a spread whose hedge ratio was fitted.
+- A finite half-life appeared in 99.5% of pairs that never revert, with a median of 247 days. A half-life on its own is not evidence of anything. Lilly and Novo Nordisk's 2,209 days is slower than most of these random walks.
+
+To see how a Kalman filter tracks the relation, run Step 5. The output is similar to the following:
 
 ```
 date
-2015   1.0399
-2016   1.0898
-2017   1.0925
-2018   1.1454
-2019   1.1443
-2020   1.1408
-2021   1.1441
-2022   1.1810
-2023   1.1574
-2024   1.1940
-2025   1.3796
+2015   1.1277
+2016   0.8223
+2017   0.6612
+2018   0.6687
+2019   0.6963
+2020   0.7546
+2021   0.8257
+2022   0.8834
+2023   0.8924
+2024   0.9434
+2025   0.9467
 Name: hedge ratio at year end, dtype: float64
 ```
 
-The filter's hedge ratio drifts from 1.04 to 1.38, with its largest move in 2025. A time-varying hedge can follow a relation that changes slowly. It cannot create a relation that is not there, and the tests in Step 2 say there is none.
+The filter's hedge ratio falls from 1.13 to 0.66 by 2017, then climbs back to 0.95. A time-varying hedge can follow a relation that changes slowly. It cannot create a relation that is not there, and the tests in Step 2 say there is none.
 
 ## The verdict on Candidate D
 
-Candidate D's hypothesis was that the spread between Lilly and Novo Nordisk is cointegrated and reverts. Every test rejects the premise, in every window. Candidate D is rejected here, before validation. Session 13 tests strategies whose premise holds, to see whether their edge does.
+Candidate D's hypothesis was that the spread between Lilly and Novo Nordisk is cointegrated and reverts. No test rejects a unit root in the spread, in any window, so the data give the premise no support. Candidate D is rejected here, before validation. Session 13 tests strategies whose premise holds, to see whether their edge does.
 
 This is a result, not a failure of the session. The two companies sell similar drugs into the same markets, which is a good reason to expect their prices to move together. The data say that over this decade, the market priced their fortunes very differently. A story about why two prices should be linked is a hypothesis, and this one did not survive its first test.
 
@@ -178,7 +231,7 @@ Record the decision in your journal, with the p-values. Session 12 counts every 
 ## Exercises
 
 1. Test the pair on weekly prices instead of daily. Do any of the results change?
-2. Find a pair that is more plausible: two share classes of the same company, such as GOOGL and GOOG. Run Steps 2 and 3 on it. What half-life do you find?
+2. Find a pair that is more plausible: two share classes of the same company, such as GOOGL and GOOG. Run Steps 2 and 3 on it. Does `coint` reject a unit root? If it does, what half-life do you find?
 3. Change `delta` in the Kalman filter to 1e-3 and to 1e-7. How do the year-end hedge ratios change, and which setting would you trade?
 4. Use `adf_pvalue` on Lilly's log price alone, and on its daily returns. Which is stationary, and why does that matter for Session 3's regressions?
 
@@ -199,11 +252,11 @@ git commit -m "Session 9: cointegration tests; Candidate D rejected"
 
     </details>
 
-1. What does a half-life of 2,209 trading days mean to a pairs trader?
+1. `reversion` returned a half-life of 2,209 trading days for the spread. Why not use it?
 
     <details><summary>Answer</summary>
 
-    A gap would take nearly nine years to halve. There is no reversion on any horizon a trade could wait for.
+    Because no test rejected a unit root: the t-statistic of b was −0.20 and the Engle–Granger p-value 0.98. On pairs of independent random walks, the same function found a finite half-life 99.5% of the time. A half-life means something only after a unit root is rejected.
 
     </details>
 
@@ -219,19 +272,30 @@ git commit -m "Session 9: cointegration tests; Candidate D rejected"
 
 - Correlation of prices is not cointegration. Lilly and Novo Nordisk's log prices had a correlation of 0.94, and their daily returns 0.41.
 - No test found cointegration: Engle–Granger p-values of 0.98, 0.94 and 0.99, and a Johansen trace of 3.07 against a critical value of 15.49.
-- The spread's half-life was 2,209 trading days, and the hedge ratio drifted from 1.04 to 1.38.
+- The spread's t-statistic of b was −0.20, so its half-life of 2,209 trading days means nothing. On independent random walks, a finite half-life appeared 99.5% of the time.
+- On a spread with a fitted hedge ratio, a plain ADF test rejected 14.5% of random-walk pairs at 5%, and `coint` 6.5%. Use `coint`.
+- The Kalman filter's hedge ratio moved between 0.66 and 1.13.
 - Candidate D is rejected at its premise. Module II ends with Candidates A and B going to validation, and C and D rejected.
 
 ## Module II checkpoint
 
-Write one new hypothesis of your own, in the form Module II uses:
+Module II produced four candidates. Before Module III tests anything, write them down in one form, so that no result can change what they claimed. Create `research/candidates.md` with this table:
+
+| Candidate | Hypothesis | Data, and when it was public | Benchmarks | Rejected if |
+|---|---|---|---|---|
+| A. Quality tilt | The most profitable quintile of US stocks earns more than its market exposure explains | French operating-profitability quintiles, formed each June from accounts public for months | SPY; the CAPM and five-factor models | Its CAPM alpha is not positive outside 2015 to 2025, or the fund an investor could buy does not beat SPY |
+| B. Trend sleeve | Twelve-month time-series momentum across five ETFs earns a premium over cash, beats its passive twin, and loses less in sell-offs | Daily adjusted closes, public at each close; the French risk-free rate | Cash; the passive twin | Session 13's rule finds no positive edge over both benchmarks on data from before 2015 |
+| C. Sector reversal | Last week's laggards among nine sector ETFs beat last week's leaders | Daily adjusted closes, public at each close | Zero, for a zero-cost long-short portfolio | It loses money before costs: rejected in Session 8 |
+| D. LLY–NVO pair | The spread between Lilly's and Novo Nordisk's log prices reverts | Daily adjusted closes, public at each close | Zero, for a zero-cost spread | No test rejects a unit root: rejected in Session 9 |
+
+Then add one new hypothesis of your own, in the same form:
 
 - the hypothesis, in one sentence;
 - the data that tests it, and whether that data was public on each date it is used;
 - the benchmark it must beat;
 - the result that would reject it.
 
-Commit it to your journal before you test anything. Module III tests it with the same tools it applies to the workshop's candidates.
+Commit the file before you test anything. Module III tests your hypothesis with the same tools it applies to the workshop's candidates.
 
 ## Next session
 

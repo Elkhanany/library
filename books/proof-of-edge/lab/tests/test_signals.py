@@ -4,7 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from edgelab.signals import reversal, sma, sma_lag, tsmom, variance_ratio
+from edgelab.signals import (feature_regression, month_end, reversal, sma, sma_lag, trend_feature,
+                             tsmom, variance_ratio)
 
 
 def test_sma_lags_a_ramp_by_half_its_window():
@@ -50,6 +51,53 @@ def test_tsmom_does_not_look_ahead():
     _, w2 = tsmom(changed)
     cutoff = p.index[-30] - pd.offsets.MonthEnd(1)
     pd.testing.assert_frame_equal(w1.loc[:cutoff], w2.loc[:cutoff])
+
+
+def test_tsmom_earns_last_months_weights():
+    # Each month's return must come from the weights set at the end of the month before.
+    p = _prices()
+    ret, w = tsmom(p)
+    monthly = month_end(p).pct_change()
+    assert ret.iloc[-1] == pytest.approx((w.iloc[-2] * monthly.iloc[-1]).sum())
+
+
+def test_tsmom_cannot_trade_a_jump_it_has_not_seen():
+    # DOWN has fallen all year, so the sleeve is short it. Then it jumps 60% on the
+    # first day of the last month, which turns its 12-month return positive.
+    # A backtest that used the last month's own weights would be long, and profit.
+    p = _prices(drift=(0.001, -0.001))
+    last_month = p.index.to_period("M") == p.index[-1].to_period("M")
+    p.loc[last_month, "DOWN"] *= 1.6
+    ret, w = tsmom(p)
+    assert w["DOWN"].iloc[-2] < 0 < w["DOWN"].iloc[-1]
+    assert ret.iloc[-1] < 0
+
+
+def test_reversal_cannot_trade_a_week_it_has_not_seen():
+    # Random walks have nothing to revert. A rule that saw each week's return
+    # before trading it would sell every winner and lose every week.
+    p = _prices(n_days=2000, seed=5, drift=(0.0, 0.0))
+    gross, _ = reversal(p)
+    assert abs(gross.mean()) < 3 * gross.std() / np.sqrt(len(gross))
+
+
+def test_trend_feature_pairs_each_signal_with_the_next_month():
+    p = _prices()
+    table = trend_feature(p)
+    month, before = month_end(p).index[-1], month_end(p).index[-2]
+    past = month_end(p).pct_change(12).loc[before, "UP"]
+    assert table.loc[(month, "UP"), "signal"] == np.sign(past)
+
+
+def test_feature_regression_recovers_a_planted_slope():
+    rng = np.random.default_rng(6)
+    idx = pd.MultiIndex.from_product([pd.date_range("2010-01-31", periods=120, freq="ME"),
+                                      list("ABCDE")], names=["date", "asset"])
+    signal = rng.choice([-1.0, 1.0], len(idx))
+    table = pd.DataFrame({"signal": signal,
+                          "next_return": 0.01 * signal + rng.normal(0, 0.03, len(idx))}, index=idx)
+    fit = feature_regression(table)
+    assert fit.params["signal"] == pytest.approx(0.01, abs=0.004)
 
 
 def test_reversal_costs_scale_with_turnover():

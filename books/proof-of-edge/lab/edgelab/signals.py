@@ -42,7 +42,8 @@ def month_end(prices: pd.DataFrame) -> pd.DataFrame:
 
 
 def tsmom(prices: pd.DataFrame, lookback: int = 12, vol_target: float = 0.10,
-          max_leverage: float = 2.0, rf: pd.Series | None = None) -> tuple[pd.Series, pd.DataFrame]:
+          max_leverage: float = 2.0, rf: pd.Series | None = None,
+          long_only: bool = False) -> tuple[pd.Series, pd.DataFrame]:
     """Time-series momentum: in each asset, long if its past-year return is positive, short if not.
 
     Monthly rebalancing. Each asset is scaled to `vol_target` annual
@@ -55,6 +56,10 @@ def tsmom(prices: pd.DataFrame, lookback: int = 12, vol_target: float = 0.10,
     position then earns its asset's return over cash, which is what a
     long-short sleeve adds to a portfolio that would otherwise hold cash.
 
+    Set `long_only=True` for the passive benchmark: the same assets and the
+    same volatility scaling, always long. The difference between the two is
+    what the trend signal itself adds.
+
     Returns the monthly strategy returns and the weights.
     """
     daily = prices.pct_change()
@@ -64,12 +69,48 @@ def tsmom(prices: pd.DataFrame, lookback: int = 12, vol_target: float = 0.10,
         monthly = monthly.sub(rf.reindex(monthly.index).fillna(0.0), axis=0)
     past = monthly_px.pct_change(lookback)
     vol = daily.rolling(252).std().resample("ME").last() * np.sqrt(252)
-    raw = np.sign(past) * (vol_target / vol) / prices.shape[1]
+    direction = 1.0 if long_only else np.sign(past)
+    raw = direction * (vol_target / vol) / prices.shape[1]
+    raw = raw.where(past.notna())
     gross = raw.abs().sum(axis=1)
     weights = raw.mul(np.minimum(1.0, max_leverage / gross), axis=0)
     returns = (weights.shift(1) * monthly).sum(axis=1, min_count=1)
     valid = weights.shift(1).notna().all(axis=1)
     return returns[valid].rename("trend"), weights.dropna(how="any")
+
+
+def trend_feature(prices: pd.DataFrame, lookback: int = 12, vol_target: float = 0.10,
+                  rf: pd.Series | None = None) -> pd.DataFrame:
+    """The trend signal and the return it tries to predict, one row per month and asset.
+
+    `signal` is the sign of the asset's past `lookback`-month return, known at
+    the end of the previous month. `next_return` is the month's excess return
+    of a position sized to `vol_target` volatility at that same month end.
+    Each row therefore pairs a signal with the return that came after it.
+    """
+    monthly_px = month_end(prices)
+    monthly = monthly_px.pct_change()
+    if rf is not None:
+        monthly = monthly.sub(rf.reindex(monthly.index).fillna(0.0), axis=0)
+    vol = prices.pct_change().rolling(252).std().resample("ME").last() * np.sqrt(252)
+    signal = np.sign(monthly_px.pct_change(lookback)).shift(1)
+    scaled = monthly * (vol_target / vol).shift(1)
+    table = pd.DataFrame({"signal": signal.stack(), "next_return": scaled.stack()}).dropna()
+    table.index.names = ["date", "asset"]
+    return table
+
+
+def feature_regression(table: pd.DataFrame):
+    """Pooled OLS of `next_return` on `signal`, with standard errors clustered by month.
+
+    The assets in one month share the same shocks, so their rows are not
+    independent. Clustering by month counts each month once.
+    """
+    import statsmodels.api as sm
+
+    months = pd.factorize(table.index.get_level_values("date"))[0]
+    X = sm.add_constant(table["signal"])
+    return sm.OLS(table["next_return"], X).fit(cov_type="cluster", cov_kwds={"groups": months})
 
 
 def reversal(prices: pd.DataFrame, cost_bps: float = 0.0) -> tuple[pd.Series, pd.Series]:

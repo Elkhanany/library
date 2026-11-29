@@ -24,7 +24,7 @@ CASH = _table([
     ("NetCashProvidedByUsedInOperatingActivities", None, "Operating", 12.0),
     ("PaymentsToAcquirePropertyPlantAndEquipment", "CapitalExpenses", "Capex", -5.0),
     ("NetCashProvidedByUsedInInvestingActivities", None, "Investing", -6.0),
-    ("PaymentsOfDividends", None, "Dividends", -3.0),
+    ("PaymentsOfDividends", "CommonDividendsPaid", "Dividends", -3.0),
     ("PaymentsForRepurchaseOfCommonStock", None, "Buybacks", -2.0),
     ("NetCashProvidedByUsedInFinancingActivities", None, "Financing", -4.0),
     ("EffectOfExchangeRateOnCashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", None, "FX", -0.5),

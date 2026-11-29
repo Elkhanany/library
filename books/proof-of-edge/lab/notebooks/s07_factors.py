@@ -33,7 +33,7 @@ print("Months:", len(q), " adjacent pairs that rise:", FR.monotonic_share(q))
 # %%
 hml_op = FR.spread(q)
 for name, model in [("CAPM", F.CAPM), ("FF3", F.FF3), ("FF5", F.FF5)]:
-    t = F.summarize(F.factor_regression(hml_op, ff_m, model, hac_lags=3), periods=12)
+    t = F.summarize(F.factor_regression(hml_op, ff_m, model, hac_lags=3, zero_cost=True), periods=12)
     print(f"\nHigh minus low profitability, {name}  (R-squared {t.attrs['r_squared']:.3f})")
     print(t.loc[["alpha (annual)"] + model])
 

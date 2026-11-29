@@ -54,3 +54,14 @@ summary = pd.DataFrame({p: FU.shareholder_cash(income, cash, p) for p in [P, P0]
 money = summary.index[~summary.index.str.contains("margin|/")]
 summary.loc[money] = summary.loc[money] / 1e9
 print(summary)
+
+# %% [markdown]
+# ## Step 6: Free cash flow after buying drug candidates and companies
+
+# %%
+fcf = FU.line(cash, "NetCashProvidedByUsedInOperatingActivities", P) + FU.line(cash, "CapitalExpenses", P)
+iprd = FU.line(cash, "PaymentsToAcquireInProcessResearchAndDevelopment", P)
+deals = FU.line(cash, "OtherPaymentsToAcquireBusinesses", P)
+print(pd.Series({"free cash flow": fcf, "purchases of in-process R&D": -iprd,
+                 "acquisitions of businesses": -deals,
+                 "free cash flow after both": fcf + iprd + deals}) / 1e9)

@@ -16,6 +16,7 @@ SORTS = {
     "operating profitability": "Portfolios_Formed_on_OP",
     "investment": "Portfolios_Formed_on_INV",
     "book-to-market": "Portfolios_Formed_on_BE-ME",
+    "accruals": "Portfolios_Formed_on_AC",
 }
 QUINTILES = ["Lo 20", "Qnt 2", "Qnt 3", "Qnt 4", "Hi 20"]
 

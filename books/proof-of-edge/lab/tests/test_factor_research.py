@@ -25,3 +25,19 @@ def test_alphalens_recovers_a_planted_ic():
     prices = (1 + ret.shift(1).fillna(0)).cumprod() * 100
     ic = information_coefficient(sig, prices)
     assert 0.06 < ic.mean() < 0.13
+
+
+def test_a_spread_that_is_a_factor_has_no_alpha():
+    # A long-short spread costs nothing to hold. Regressed on itself as a factor,
+    # it must load 1 on that factor with zero alpha. Subtracting rf would invent
+    # an alpha of minus the cash rate.
+    from edgelab.factors import FF5, factor_regression
+
+    rng = np.random.default_rng(1)
+    idx = pd.date_range("2015-01-31", periods=120, freq="ME")
+    ff = pd.DataFrame(rng.normal(0.005, 0.03, (120, 5)), index=idx, columns=FF5)
+    ff["rf"] = 0.002
+    fit = factor_regression(ff["rmw"], ff, FF5, zero_cost=True)
+    assert fit.params["const"] == pytest.approx(0, abs=1e-12)
+    assert fit.params["rmw"] == pytest.approx(1)
+    assert factor_regression(ff["rmw"], ff, FF5).params["const"] == pytest.approx(-0.002)

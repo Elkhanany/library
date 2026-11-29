@@ -27,13 +27,13 @@ A **fundamental factor** ranks companies by a measurement from their accounts, s
 - **The accounts as known at the time.** A ranking on March 31 can use only statements filed by March 31.
 - **Many companies**, so the ranking is not one stock's story.
 
-yfinance meets none of the three. It covers companies trading today, and it has no history of when each statement became public. The French library meets all three. It builds its portfolios from CRSP, which includes delisted stocks, and Compustat accounting data. It forms them each June using accounts from the fiscal year that ended in the previous calendar year, so those accounts had been public for months. Its portfolio returns are the honest free source for this session.
+yfinance meets only the third. It covers many companies, but only those trading today. It has no history of when each statement became public. The French library meets all three. It builds its portfolios from two research databases. CRSP, the Center for Research in Security Prices at the University of Chicago, holds the returns of every US-listed stock, including those later delisted. Compustat, from S&P Global, holds companies' accounting data. The library forms the portfolios each June, using accounts from the fiscal year that ended in the previous calendar year, so those accounts had been public for months. It holds them for a year. Its portfolio returns are the honest free source for this session.
 
 ## The model behind Candidate A
 
-**Operating profitability** (OP), as Fama and French define it, is revenue minus cost of goods sold, selling, general and administrative expenses, and interest expense, divided by book equity. Robert Novy-Marx (2013) showed that companies with higher gross profitability earned higher average returns. In 2015, Fama and French added a profitability factor, RMW (robust minus weak), to their model.
+**Operating profitability** (OP), as Fama and French define it, is revenue minus cost of goods sold, selling, general and administrative expenses, and interest expense, divided by book equity. **Book equity** is the shareholders' equity on the balance sheet, the line Session 5 checked against assets minus liabilities. Fama and French adjust it for deferred taxes and preferred stock. Robert Novy-Marx (2013) showed that companies with higher gross profitability, revenue minus cost of goods sold over assets, earned higher average returns. In 2015, Fama and French added a profitability factor, RMW (robust minus weak), to their model. The French sorts use their operating profitability, a close relative of Novy-Marx's measure.
 
-Candidate A takes the most direct form of that idea: hold the value-weighted portfolio of the most profitable fifth of US stocks instead of, or beside, SPY. The question is whether it earns more than its exposures to the market and the known factors explain.
+Candidate A takes the most direct form of that idea: hold the value-weighted portfolio of the most profitable quintile of US stocks instead of, or beside, SPY. The library sets the quintile boundaries from NYSE-listed stocks only. Each quintile holds a fifth of the NYSE stocks, plus every other US stock that falls in its range, so the quintiles hold different numbers of companies. The question is whether the top quintile earns more than its exposures to the market and the known factors explain.
 
 ## Write the module
 
@@ -44,7 +44,8 @@ import pandas as pd
 
 SORTS = {"operating profitability": "Portfolios_Formed_on_OP",
          "investment": "Portfolios_Formed_on_INV",
-         "book-to-market": "Portfolios_Formed_on_BE-ME"}
+         "book-to-market": "Portfolios_Formed_on_BE-ME",
+         "accruals": "Portfolios_Formed_on_AC"}
 QUINTILES = ["Lo 20", "Qnt 2", "Qnt 3", "Qnt 4", "Hi 20"]
 
 
@@ -99,6 +100,8 @@ pytest tests/test_factor_research.py
 
 ## Sort the market on profitability
 
+Before you run Step 1, write a prediction in your journal: which of the five quintiles has the highest Sharpe ratio?
+
 To load the five value-weighted quintiles and summarize them, run Step 1. The output is similar to the following:
 
 ```
@@ -111,40 +114,44 @@ Hi 20         0.1492      0.1536  0.8397
 Months: 132  adjacent pairs that rise: 0.75
 ```
 
-Over 132 months, the least profitable fifth of US stocks averaged 9.85% a year and the most profitable 14.92%. Volatility fell as profitability rose, so the Sharpe ratio rose from 0.39 to 0.84. Three of the four adjacent pairs rise; the top two quintiles are about equal.
+Over 132 months, the least profitable quintile averaged 9.85% a year and the most profitable 14.92%. Volatility fell as profitability rose, so the Sharpe ratio rose from 0.39 to 0.84. Three of the four adjacent pairs rise; the top two quintiles are about equal.
 
 ## Ask what explains the factor
 
-The long-short factor buys the top quintile and sells the bottom one. To regress it on three models, run Step 2. The output is similar to the following:
+The long-short factor buys the top quintile and sells the bottom one. The short sale pays for the long side, so the spread costs nothing to hold. Its return is already an excess return, and subtracting the risk-free rate again would be wrong. Step 2 therefore calls `factor_regression` with `zero_cost=True`.
+
+The first version of this session left that argument out. It subtracted the cash rate, 2.00% a year on average, from a portfolio that holds no cash. Every alpha came out 2 points too low, and the CAPM alpha looked insignificant. A review caught it.
+
+To regress the spread on three models, run Step 2. The output is similar to the following:
 
 ```
-High minus low profitability, CAPM  (R-squared 0.058)
+High minus low profitability, CAPM  (R-squared 0.060)
                 estimate  t_stat  ci_low  ci_high
-alpha (annual)    0.0532  1.6046 -0.0118   0.1181
-mkt_rf           -0.1896 -2.8829 -0.3185  -0.0607
+alpha (annual)    0.0734  2.2792  0.0103   0.1365
+mkt_rf           -0.1912 -2.9308 -0.3190  -0.0633
 
-High minus low profitability, FF3  (R-squared 0.319)
+High minus low profitability, FF3  (R-squared 0.330)
                 estimate  t_stat  ci_low  ci_high
-alpha (annual)    0.0211  0.7373 -0.0350   0.0772
-mkt_rf           -0.0427 -0.7023 -0.1618   0.0764
-smb              -0.6935 -7.2122 -0.8820  -0.5050
-hml               0.1816  2.7140  0.0504   0.3127
+alpha (annual)    0.0409  1.5075 -0.0123   0.0940
+mkt_rf           -0.0427 -0.7173 -0.1593   0.0739
+smb              -0.7008 -7.3199 -0.8884  -0.5131
+hml               0.1782  2.7104  0.0493   0.3071
 
-High minus low profitability, FF5  (R-squared 0.790)
+High minus low profitability, FF5  (R-squared 0.794)
                 estimate  t_stat  ci_low  ci_high
-alpha (annual)    0.0038  0.2111 -0.0317   0.0393
-mkt_rf           -0.0900 -2.3556 -0.1649  -0.0151
-smb              -0.2541 -4.4393 -0.3663  -0.1419
-hml              -0.1820 -2.9162 -0.3043  -0.0597
-rmw               1.1998 18.2924  1.0712   1.3283
-cma               0.3504  3.1210  0.1303   0.5704
+alpha (annual)    0.0238  1.3971 -0.0096   0.0572
+mkt_rf           -0.0900 -2.3895 -0.1639  -0.0162
+smb              -0.2683 -4.6784 -0.3807  -0.1559
+hml              -0.1770 -2.9242 -0.2957  -0.0584
+rmw               1.1834 18.3293  1.0569   1.3100
+cma               0.3377  3.1512  0.1277   0.5478
 ```
 
 The alpha shrinks as each model adds factors, the pattern Session 3 described:
 
-- Against the market alone, the spread earned 5.32% a year, with a t-statistic of 1.60.
-- Adding size and value cut it to 2.11%. Much of the spread was a bet on large companies over small ones: the SMB loading is −0.69.
-- In the five-factor model, alpha is 0.38% a year with a t-statistic of 0.21. RMW, the profitability factor, has a loading of 1.20 and explains most of the rest.
+- Against the market alone, the spread earned 7.34% a year, with a t-statistic of 2.28. That is significant at 5%, and its market beta is negative, −0.19.
+- Adding size and value cut it to 4.09%, with a t-statistic of 1.51. Much of the spread was a bet on large companies over small ones: the SMB loading is −0.70.
+- In the five-factor model, alpha is 2.38% a year with a t-statistic of 1.40. RMW, the profitability factor, has a loading of 1.18 and explains most of the rest.
 
 The last result is close to circular, and that is the point. RMW is a profitability spread, built from the same kind of sort. Once a factor is in the model, a strategy built on it has no alpha left. Whether its premium is worth holding is then a question about the premium, not about skill.
 
@@ -175,7 +182,7 @@ cma               0.1248  2.7377  0.0355   0.2142
 
 Candidate A compounded at 14.65% a year against SPY's 13.42%, with similar volatility and drawdown. Its correlation with SPY is 0.973: it is almost the same portfolio. Against the market alone, its alpha is 1.55% a year with a t-statistic of 1.28, which is not distinguishable from zero. Against five factors it is 0.23%. Its extra return is a modest tilt toward profitability (RMW 0.25) and away from value (HML −0.19).
 
-The monthly returns in this comparison are from a month-end sort. They are not net of the trading needed to rebuild the portfolio each June. Session 11 adds those costs, and Session 13 decides whether Candidate A enters the portfolio.
+The portfolio is formed each June and held for a year. Its monthly returns are not net of the trading needed to rebuild it each June. Session 11 adds those costs, and Session 13 decides whether Candidate A enters the portfolio.
 
 ## The information coefficient, on a planted answer
 
@@ -197,13 +204,15 @@ The IC needs a signal value for every asset on every day. Applying it to profita
 
 1. Load the equal-weighted quintiles with `weighting="equal"`. Is the profitability spread larger or smaller, and what does that say about small companies?
 2. Repeat Steps 1 and 2 for the investment sort. Does the low-investment quintile earn more, as the CMA factor suggests?
-3. Split the 132 months into 2015 to 2019 and 2020 to 2025. Does Candidate A's CAPM alpha have the same sign in both halves?
-4. In Step 4, halve the signal's effect to 0.0005. How many days of data does alphalens need before the IC's 95% interval excludes zero?
+3. Repeat Steps 1 and 2 for the book-to-market sort. The HML factor is built from the same sort. Did value stocks beat growth stocks from 2015 to 2025?
+4. Richard Sloan (1996) found that companies whose earnings ran well ahead of their cash flow, with high **accruals**, later earned lower returns. Session 5's comparison of net income with operating cash flow is an accrual. Repeat Steps 1 and 2 with `"accruals"`, and use `Lo 20` minus `Hi 20` as the spread. Does the effect survive the five-factor model?
+5. Split the 132 months into 2015 to 2019 and 2020 to 2025. Does Candidate A's CAPM alpha have the same sign in both halves?
+6. In Step 4, halve the signal's effect to 0.0005. How many days of data does alphalens need before the IC's 95% interval excludes zero?
 
 ## Commit your work
 
 ```bash
-git add edgelab tests notebooks
+git add edgelab tests notebooks research
 git commit -m "Session 7: sorted portfolios, factor regressions and Candidate A"
 ```
 
@@ -217,11 +226,11 @@ git commit -m "Session 7: sorted portfolios, factor regressions and Candidate A"
 
     </details>
 
-1. The profitability spread has a CAPM alpha of 5.32% and a five-factor alpha of 0.38%. Which is right?
+1. The profitability spread has a CAPM alpha of 7.34% and a five-factor alpha of 2.38%. Which is right?
 
     <details><summary>Answer</summary>
 
-    Both, relative to their models. Alpha is defined by the factors in the model, and the five-factor model includes RMW, a factor built from the same idea.
+    Both, relative to their models. Alpha is defined by the factors in the model, and the five-factor model includes RMW, a factor built from the same idea. Neither subtracts the risk-free rate, because the spread holds no cash.
 
     </details>
 
@@ -236,8 +245,9 @@ git commit -m "Session 7: sorted portfolios, factor regressions and Candidate A"
 ## Summary
 
 - Testing a selection rule needs every company, the accounts as known at the time, and many companies. The French library's sorted portfolios meet all three.
-- From 2015 to 2025, the most profitable fifth of US stocks averaged 14.92% a year and the least profitable 9.85%.
-- The long-short profitability spread had no alpha against the five-factor model: 0.38% a year, with RMW explaining most of it.
+- From 2015 to 2025, the most profitable quintile of US stocks averaged 14.92% a year and the least profitable 9.85%.
+- A long-short spread costs nothing to hold, so its regression must not subtract the risk-free rate. Subtracting it had understated every alpha by 2.00 points.
+- The profitability spread earned a CAPM alpha of 7.34% a year, with a t-statistic of 2.28. Against the five-factor model it fell to 2.38%, with a t-statistic of 1.40, as RMW explained most of it.
 - Candidate A beat SPY by 1.23 points a year with a 0.973 correlation. Its CAPM alpha of 1.55% had a t-statistic of 1.28. Session 13 decides it.
 - alphalens recovered a planted information coefficient within its standard error.
 

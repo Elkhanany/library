@@ -41,14 +41,21 @@ print(PR.johansen(logp))
 # %%
 eg = PR.engle_granger(logp["LLY"], logp["NVO"])
 spread = logp["LLY"] - eg["hedge_ratio"] * logp["NVO"]
-print(pd.Series({"ADF p-value of the spread": PR.adf_pvalue(spread),
-                 "half-life (days)": PR.half_life(spread)}))
+fit = PR.reversion(spread)
+print(pd.Series({"Engle-Granger p-value": eg["pvalue"], "b": fit["b"], "t-statistic of b": fit["t_stat"],
+                 "half-life (days)": fit["half_life"]}))
 first, second = spread.loc[:"2019"], spread.loc["2020":]
 print(pd.Series({"spread mean, 2015-2019": first.mean(), "spread mean, 2020-2025": second.mean(),
                  "spread sd, whole period": spread.std()}))
 
 # %% [markdown]
-# ## Step 4: Let the hedge ratio drift
+# ## Step 4: What the same tests report on pairs that are never cointegrated
+
+# %%
+print(pd.Series(PR.random_walk_pairs(n=len(logp), trials=200, seed=0)))
+
+# %% [markdown]
+# ## Step 5: Let the hedge ratio drift
 
 # %%
 k = PR.kalman_hedge_ratio(logp["LLY"], logp["NVO"])

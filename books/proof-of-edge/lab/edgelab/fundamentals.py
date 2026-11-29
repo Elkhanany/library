@@ -30,8 +30,10 @@ def set_identity(identity: str) -> None:
 def annual_report(ticker: str, fiscal_year: int | None = None):
     """The 10-K for one fiscal year, or the latest one.
 
-    Returns (filing_date, financials). The filing date is when the numbers
-    became public, which is the earliest date a backtest may use them.
+    Returns (filing_date, financials). By the filing date the audited
+    statements were certainly public, so it is the conservative date for a
+    backtest to use them. The headline numbers often came earlier, in an
+    earnings release on Form 8-K (see events.earnings_releases).
     """
     from edgar import Company, Financials
 
@@ -117,7 +119,7 @@ def shareholder_cash(income: pd.DataFrame, cash_flow: pd.DataFrame, period: str)
     net_income = line(income, "NetIncome", period)
     operating = line(cash_flow, "NetCashProvidedByUsedInOperatingActivities", period)
     capex = line(cash_flow, "CapitalExpenses", period)
-    dividends = line(cash_flow, "PaymentsOfDividends", period)
+    dividends = line(cash_flow, "CommonDividendsPaid", period)
     buybacks = line(cash_flow, "PaymentsForRepurchaseOfCommonStock", period)
     fcf = operating + capex
     return pd.Series({
