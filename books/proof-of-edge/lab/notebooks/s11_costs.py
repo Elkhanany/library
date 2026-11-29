@@ -21,7 +21,9 @@ pd.set_option("display.max_columns", None)
 spy = data.load_prices("SPY")
 close = spy["adj_close"]
 pos = C.crossover_position(close, 50, 200)
-prices = spy[["open", "high", "low", "close", "volume"]].assign(close=close, open=close, high=close, low=close)
+# Adjust open, high and low by the same factor as the close, so a fill at the next open is a real price.
+factor = spy["adj_close"] / spy["close"]
+prices = spy[["open", "high", "low"]].mul(factor, axis=0).assign(close=close, volume=spy["volume"])
 rows = {}
 for fee in (0.0, 0.0005):
     rows[f"fee {fee:.2%}"] = {
@@ -68,9 +70,11 @@ for name, model in [("CAPM", F.CAPM), ("FF5", F.FF5)]:
 last_year = {t: data.load_prices(t).loc["2025"] for t in SG.TREND_UNIVERSE}
 liq = pd.DataFrame({t: {"daily dollar volume ($ millions)": (p["close"] * p["volume"]).mean() / 1e6,
                         "daily volatility": p["adj_close"].pct_change().std()} for t, p in last_year.items()}).T
-liq["capacity ($ millions)"] = [C.capacity(annual_edge=0.0078, rebalances_per_year=12,
-                                            traded_fraction=turnover.mean() / len(SG.TREND_UNIVERSE),
-                                            daily_vol=row["daily volatility"],
-                                            daily_volume_value=row["daily dollar volume ($ millions)"] * 1e6) / 1e6
-                                 for _, row in liq.iterrows()]
+liq["traded per rebalance"] = weights.diff().abs().mean()
+liq["share of impact cost"] = C.impact_shares(liq["traded per rebalance"], liq["daily volatility"],
+                                              liq["daily dollar volume ($ millions)"] * 1e6)
 print(liq)
+aum = C.capacity(annual_edge=trend.mean() * 12, rebalances_per_year=12,
+                 traded_fraction=liq["traded per rebalance"], daily_vol=liq["daily volatility"],
+                 daily_volume_value=liq["daily dollar volume ($ millions)"] * 1e6)
+print("Annual edge before costs:", f"{trend.mean() * 12:.4f}", " sleeve capacity:", f"${aum / 1e6:,.0f} million")

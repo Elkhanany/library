@@ -10,12 +10,27 @@ from edgelab.registry import (Registry, deflated_sharpe, expected_max_sharpe, pb
 
 def test_registry_logs_and_counts(tmp_path):
     reg = Registry(tmp_path / "trials.jsonl")
-    r = pd.Series(np.random.default_rng(0).normal(0.001, 0.01, 500))
-    reg.log("trend", {"lookback": 12}, r)
-    reg.log("trend", {"lookback": 6}, r)
-    reg.log("value", {}, r)
+    r = pd.Series(np.random.default_rng(0).normal(0.001, 0.01, 500),
+                  index=pd.bdate_range("2016-01-01", periods=500))
+    reg.log("trend", {"lookback": 12}, r, periods=252)
+    reg.log("trend", {"lookback": 6}, r, periods=252)
+    reg.log("value", {}, r, periods=252)
     assert reg.count() == 3 and reg.count("trend") == 2
-    assert reg.table()["sharpe"].iloc[0] == pytest.approx(r.mean() / r.std(ddof=1))
+    assert len(reg.table("value")) == 1
+    t = reg.table()
+    assert t["sharpe"].iloc[0] == pytest.approx(r.mean() / r.std(ddof=1))
+    assert t["annual_sharpe"].iloc[0] == pytest.approx(t["sharpe"].iloc[0] * np.sqrt(252))
+
+
+def test_registry_logs_a_trial_once(tmp_path):
+    reg = Registry(tmp_path / "trials.jsonl")
+    r = pd.Series(np.random.default_rng(1).normal(0, 0.01, 100),
+                  index=pd.bdate_range("2016-01-01", periods=100))
+    reg.log("trend", {"lookback": 12}, r, periods=252)
+    reg.log("trend", {"lookback": 12}, r, periods=252)        # a rerun: no new line
+    assert reg.count() == 1
+    reg.log("trend", {"lookback": 12}, r.iloc[10:], periods=252)  # a new sample is a new trial
+    assert reg.count() == 2
 
 
 def test_expected_max_grows_with_trials():

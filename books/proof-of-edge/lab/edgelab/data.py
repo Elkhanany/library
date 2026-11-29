@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import END, START
+from . import END, SEALED_FROM, START
 
 PRICE_COLUMNS = ["open", "high", "low", "close", "adj_close", "dividends", "volume"]
 
@@ -34,8 +34,13 @@ FACTOR_NAMES = {
 
 
 def cache_dir() -> Path:
-    """The folder that holds downloaded data. Set EDGELAB_CACHE to move it."""
-    path = Path(os.environ.get("EDGELAB_CACHE", "data/cache"))
+    """The folder that holds downloaded data. Set EDGELAB_CACHE to move it.
+
+    The default is `data/cache` in the project folder, wherever the code runs
+    from, so a notebook started from `notebooks/` uses the same cache.
+    """
+    default = Path(__file__).resolve().parents[1] / "data" / "cache"
+    path = Path(os.environ.get("EDGELAB_CACHE", default))
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -45,6 +50,21 @@ def _inclusive_end(end: str) -> str:
     return (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
 
 
+class SealedDataError(RuntimeError):
+    """Raised when code asks for data from the sealed holdout."""
+
+
+def require_unsealed(end) -> None:
+    """Refuse any request for data on or after SEALED_FROM.
+
+    The sealed period is kept for one final test in Session 31. Set the
+    environment variable EDGELAB_UNSEAL to 1 to open it, then and only then.
+    """
+    if pd.Timestamp(end) >= pd.Timestamp(SEALED_FROM) and os.environ.get("EDGELAB_UNSEAL") != "1":
+        raise SealedDataError(f"Data from {SEALED_FROM} on is sealed until Session 31. "
+                              "Set EDGELAB_UNSEAL=1 only for that test.")
+
+
 def load_prices(ticker: str, start: str = START, end: str = END,
                 refresh: bool = False) -> pd.DataFrame:
     """Daily prices and dividends for one ticker, from the cache if present.
@@ -52,8 +72,9 @@ def load_prices(ticker: str, start: str = START, end: str = END,
     Returns a DataFrame indexed by date with the columns in PRICE_COLUMNS.
     `close` is the price you could have traded at. `adj_close` is Yahoo's
     series adjusted for dividends and splits. `dividends` is the cash paid per
-    share, on the ex-dividend date.
+    share, on the ex-dividend date. Data from the sealed period is refused.
     """
+    require_unsealed(end)
     path = cache_dir() / f"{ticker}_{start}_{end}.csv"
     if path.exists() and not refresh:
         return pd.read_csv(path, index_col="date", parse_dates=True)

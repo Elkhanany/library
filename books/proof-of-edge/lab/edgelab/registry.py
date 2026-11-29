@@ -20,41 +20,54 @@ EULER_GAMMA = 0.5772156649015329
 
 
 class Registry:
-    """An append-only log of backtests, one JSON line per trial."""
+    """An append-only log of backtests, one JSON line per trial.
+
+    Each trial has an id made of its hypothesis, its parameters and its
+    sample. Logging the same trial again changes nothing, so a notebook can
+    be rerun without counting its trials twice, and nothing is ever deleted.
+    """
 
     def __init__(self, path="research/trials.jsonl"):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
-    def log(self, hypothesis: str, params: dict, returns: pd.Series, note: str = "") -> dict:
-        """Record one trial: its hypothesis, parameters and per-period statistics."""
+    def log(self, hypothesis: str, params: dict, returns: pd.Series, periods: int,
+            note: str = "") -> dict:
+        """Record one trial: its hypothesis, parameters, sample and per-period statistics.
+
+        `periods` is the number of returns per year: 12 for monthly, 52 for
+        weekly, 252 for daily. Kurtosis is Pearson's, for which a normal
+        distribution has 3, as the probabilistic Sharpe ratio expects.
+        """
         r = returns.dropna()
+        start, end = str(r.index[0].date()), str(r.index[-1].date())
+        trial_id = f"{hypothesis}|{json.dumps(params, sort_keys=True)}|{start}|{end}"
+        old = self.table()
+        if not old.empty and trial_id in set(old["id"]):
+            return old[old["id"] == trial_id].iloc[0].to_dict()
+        sharpe = float(r.mean() / r.std(ddof=1))
         entry = {
-            "time": pd.Timestamp.now().isoformat(timespec="seconds"),
-            "hypothesis": hypothesis,
-            "params": params,
-            "n": int(len(r)),
-            "mean": float(r.mean()),
-            "sd": float(r.std(ddof=1)),
-            "sharpe": float(r.mean() / r.std(ddof=1)),
-            "skew": float(st.skew(r)),
-            "kurtosis": float(st.kurtosis(r, fisher=False)),
+            "id": trial_id, "time": pd.Timestamp.now().isoformat(timespec="seconds"),
+            "hypothesis": hypothesis, "params": params, "start": start, "end": end,
+            "periods": int(periods), "n": int(len(r)),
+            "mean": float(r.mean()), "sd": float(r.std(ddof=1)), "sharpe": sharpe,
+            "annual_sharpe": sharpe * float(np.sqrt(periods)),
+            "skew": float(st.skew(r)), "kurtosis": float(st.kurtosis(r, fisher=False)),
             "note": note,
         }
         with open(self.path, "a") as f:
             f.write(json.dumps(entry) + "\n")
         return entry
 
-    def table(self) -> pd.DataFrame:
+    def table(self, hypothesis: str | None = None) -> pd.DataFrame:
+        """Every trial logged, or only those of one hypothesis."""
         if not self.path.exists():
             return pd.DataFrame()
-        return pd.read_json(self.path, lines=True)
+        t = pd.read_json(self.path, lines=True)
+        return t if hypothesis is None else t[t["hypothesis"] == hypothesis].reset_index(drop=True)
 
     def count(self, hypothesis: str | None = None) -> int:
-        t = self.table()
-        if t.empty:
-            return 0
-        return int(len(t) if hypothesis is None else (t["hypothesis"] == hypothesis).sum())
+        return len(self.table(hypothesis))
 
 
 def expected_max_sharpe(n_trials: int, sharpe_variance: float) -> float:

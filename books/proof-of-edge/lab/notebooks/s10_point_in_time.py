@@ -36,6 +36,9 @@ print(splits[splits > 0])
 print(pd.DataFrame({"printed price": raw, "adjusted close": nvda["close"],
                     "naive return": raw.pct_change(), "adjusted return": nvda["close"].pct_change()}
                    ).loc[day[-1] - pd.Timedelta(days=3):day[-1]])
+print("Split-sized moves in the printed prices, with no split record:",
+      [str(d.date()) for d in pit.split_errors(raw)])
+print("The same check, with Yahoo's split record:", len(pit.split_errors(raw, splits)))
 
 # %% [markdown]
 # ## Step 3: How long after the year ends do the accounts become public?
@@ -63,10 +66,13 @@ print({"members on the list": len(members), "list downloaded": str(members["down
 prices, missing = data.load_many(members["yahoo"])
 close = pd.DataFrame({t: p["adj_close"] for t, p in prices.items()})
 traded_2015 = close.columns[close.iloc[0].notna()]
-print({"with prices from 2015-01-02": len(traded_2015), "no Yahoo data": len(missing)})
+early_cols = [t for t in early["yahoo"] if t in traded_2015]
+print({"with prices from 2015-01-02": len(traded_2015), "of those, joined by 2015": len(early_cols),
+       "joined later": len(traded_2015) - len(early_cols), "no Yahoo data": len(missing)})
+flagged = [t for t in close if len(pit.split_errors(close[t].dropna()))]
+print("Adjusted histories with a split-sized move and no split:", len(flagged))
 rsp = data.load_prices("RSP")["adj_close"]
 spy_tr = spy["adj_close"]
-early_cols = [t for t in early["yahoo"] if t in traded_2015]
 paths = {
     "today's members, equal weight": pit.equal_weight(close[traded_2015], rebalance="QE"),
     "members by 2015, equal weight": pit.equal_weight(close[early_cols], rebalance="QE"),

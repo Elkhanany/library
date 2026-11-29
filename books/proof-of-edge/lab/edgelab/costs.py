@@ -40,19 +40,31 @@ def breakeven_cost(gross: pd.Series, turnover: pd.Series) -> float:
     return float(gross.mean() / turnover.reindex(gross.index).fillna(0.0).mean())
 
 
-def capacity(annual_edge: float, rebalances_per_year: float, traded_fraction: float,
-             daily_vol: float, daily_volume_value: float, y: float = 1.0,
+def impact_shares(traded_fraction, daily_vol, daily_volume_value) -> np.ndarray:
+    """Each asset's share of a strategy's total impact cost, at any size."""
+    tau, sigma, v = (np.atleast_1d(np.asarray(x, dtype=float))
+                     for x in (traded_fraction, daily_vol, daily_volume_value))
+    cost = tau * sigma * np.sqrt(tau / v)
+    return cost / cost.sum()
+
+
+def capacity(annual_edge: float, rebalances_per_year: float, traded_fraction,
+             daily_vol, daily_volume_value, y: float = 1.0,
              share_of_edge: float = 0.5) -> float:
     """Assets under management at which impact costs take `share_of_edge` of the edge.
 
-    Each rebalance trades `traded_fraction` of the assets. Impact per
-    rebalance is y * sigma * sqrt(AUM * traded_fraction / V), so the annual
-    cost is rebalances * traded_fraction * that. Solving for AUM gives the
-    closed form below.
+    The last three arguments are one number per asset, or one number for a
+    single asset. Each rebalance trades `traded_fraction` of the assets in
+    each asset. The impact on asset i is y * sigma_i * sqrt(AUM * tau_i / V_i)
+    per dollar traded, so the annual cost, as a share of AUM, is the sum over
+    assets of rebalances * tau_i * y * sigma_i * sqrt(AUM * tau_i / V_i).
+    Setting that equal to `share_of_edge` * `annual_edge` and solving gives
+    sqrt(AUM) = s * E / sum(rebalances * tau_i * y * sigma_i * sqrt(tau_i / V_i)).
     """
-    per_year = rebalances_per_year * traded_fraction
-    root = share_of_edge * annual_edge / (per_year * y * daily_vol)
-    return float(daily_volume_value / traded_fraction * root ** 2)
+    tau, sigma, v = (np.atleast_1d(np.asarray(x, dtype=float))
+                     for x in (traded_fraction, daily_vol, daily_volume_value))
+    per_root_dollar = (rebalances_per_year * tau * y * sigma * np.sqrt(tau / v)).sum()
+    return float((share_of_edge * annual_edge / per_root_dollar) ** 2)
 
 
 def crossover_position(close: pd.Series, fast: int, slow: int) -> pd.Series:

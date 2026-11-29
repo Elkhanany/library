@@ -117,6 +117,42 @@ def raw_from_adjusted(close: pd.Series, splits: pd.Series) -> pd.Series:
     return close * later
 
 
+def split_errors(close: pd.Series, splits: pd.Series | None = None, tolerance: float = 0.02,
+                 largest: int = 20) -> pd.DatetimeIndex:
+    """Days whose price changed by a whole-number split ratio, with no split recorded.
+
+    A close-to-close ratio within `tolerance` of n or 1/n, for n from 2 to
+    `largest`, is the signature of a split the data did not adjust for: a
+    2-for-1 split halves the price, and a 1-for-10 reverse split multiplies
+    it by ten. `splits` holds the recorded splits, as `load_splits` returns
+    them. Days with a recorded split are not flagged.
+    """
+    ratio = (close / close.shift(1)).to_numpy()[:, None]
+    n = np.arange(2, largest + 1)
+    near = (np.abs(ratio * n - 1) < tolerance) | (np.abs(ratio / n - 1) < tolerance)
+    hits = pd.Series(near.any(axis=1), index=close.index)
+    if splits is not None:
+        hits &= ~(splits.reindex(close.index).fillna(0.0) > 0)
+    return close.index[hits.to_numpy()]
+
+
+def splice_adjusted(early: pd.DataFrame, late: pd.DataFrame) -> pd.Series:
+    """One total-return index from two downloads, even if they were made on different dates.
+
+    Yahoo re-adjusts its whole adjusted-close history after every dividend,
+    so adjusted closes downloaded on different dates sit on different
+    scales. Joining their levels creates a return at the seam that never
+    happened. This joins returns instead: each download's own adjusted
+    returns, and at the seam the return from the printed close plus any
+    dividend paid that day.
+    """
+    r_early = early["adj_close"].pct_change()
+    r_late = late["adj_close"].pct_change()
+    r_late.iloc[0] = (late["close"].iloc[0] + late["dividends"].iloc[0]) / early["close"].iloc[-1] - 1
+    returns = pd.concat([r_early, r_late]).fillna(0.0)
+    return (1 + returns).cumprod().rename(late["adj_close"].name)
+
+
 def session_gaps(index: pd.DatetimeIndex, calendar: str = "XNYS") -> dict:
     """Trading sessions with no data, and dates with data that were not sessions."""
     import exchange_calendars as xc

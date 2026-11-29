@@ -20,6 +20,17 @@ def test_capacity_round_trips():
     assert 12 * 0.5 * per_trade == pytest.approx(0.5 * 0.04)
 
 
+def test_capacity_sums_impact_across_assets():
+    tau, vol, volume = [0.1, 0.05], [0.01, 0.02], [5e9, 2e7]
+    aum = capacity(annual_edge=0.02, rebalances_per_year=12, traded_fraction=tau,
+                   daily_vol=vol, daily_volume_value=volume)
+    cost = sum(12 * t * square_root_impact(aum * t, v, s) for t, s, v in zip(tau, vol, volume))
+    assert cost == pytest.approx(0.5 * 0.02)
+    # Each asset alone would allow more than the sleeve as a whole.
+    alone = [capacity(0.02, 12, t, s, v) for t, s, v in zip(tau, vol, volume)]
+    assert aum < min(alone)
+
+
 def test_breakeven_cost():
     gross = pd.Series([0.002, 0.001, 0.003])
     turnover = pd.Series([1.0, 1.0, 1.0])

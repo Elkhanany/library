@@ -6,14 +6,13 @@ import numpy as np
 import pandas as pd
 
 from edgelab import costs as C
-from edgelab import data, factors as F, signals as SG
+from edgelab import data, factors as F, factor_research as FR, signals as SG
 from edgelab import registry as RG
 
 pd.set_option("display.float_format", "{:,.4f}".format)
 pd.set_option("display.width", 120)
 pd.set_option("display.max_columns", None)
-reg = RG.Registry("research/trials_s12.jsonl")
-reg.path.unlink(missing_ok=True)          # start the demonstration from an empty registry
+reg = RG.Registry("research/trials_s12.jsonl")     # append-only: a rerun logs nothing new
 
 # %% [markdown]
 # ## Step 1: Log every trend variant you tried
@@ -27,33 +26,43 @@ for lb in (1, 2, 3, 6, 9, 12):
     variants[f"{lb}m"] = r
 trend = pd.DataFrame(variants).dropna()
 for name in trend:
-    reg.log("trend", {"lookback": name}, trend[name])
-table = reg.table()[["params", "n", "sharpe", "skew", "kurtosis"]]
-table["annual Sharpe"] = table["sharpe"] * np.sqrt(12)
+    reg.log("trend", {"lookback": name}, trend[name], periods=12)
+table = reg.table("trend")[["params", "n", "sharpe", "skew", "kurtosis", "annual_sharpe"]]
 print(table)
-print("Trials logged:", reg.count(), " months each:", len(trend))
+print("Trend trials logged:", reg.count("trend"), " months each:", len(trend))
 
 # %% [markdown]
-# ## Step 2: Did any variant beat cash, after the search?
+# ## Step 2: Did any variant beat cash, or the passive twin, after the search?
 
 # %%
-print("SPA p-values:", RG.spa_test(trend, reps=5000, seed=1))
+passive, _ = SG.tsmom(etfs, rf=ff_m["rf"], long_only=True)
+print("SPA p-values against cash:", RG.spa_test(trend, reps=5000, seed=1))
 print("StepM, variants that beat cash:", RG.stepm_test(trend, reps=5000, seed=1))
+print("SPA p-values against the passive twin:", RG.spa_test(trend, benchmark=passive, reps=5000, seed=1))
 
 # %% [markdown]
-# ## Step 3: Deflate the Sharpe ratio of the variant you chose
+# ## Step 3: Deflate the Sharpe ratio of the variant a search would choose
 
 # %%
-chosen = reg.table().iloc[-1]                 # the 12-month variant, Candidate B
-dsr_inputs = {"per-period Sharpe": chosen["sharpe"], "months": chosen["n"],
-              "trials": reg.count(), "variance of trial Sharpes": reg.table()["sharpe"].var(ddof=1)}
-print(pd.Series(dsr_inputs))
-print(pd.Series({
-    "expected best Sharpe from luck (per month)": RG.expected_max_sharpe(reg.count(), dsr_inputs["variance of trial Sharpes"]),
-    "probabilistic Sharpe ratio": RG.probabilistic_sharpe(chosen["sharpe"], chosen["n"], chosen["skew"], chosen["kurtosis"]),
-    "deflated Sharpe ratio": RG.deflated_sharpe(chosen["sharpe"], chosen["n"], chosen["skew"], chosen["kurtosis"],
-                                                reg.count(), dsr_inputs["variance of trial Sharpes"]),
-}))
+t = reg.table("trend")
+t.index = t["params"].map(lambda p: p["lookback"])
+v_trend = t["sharpe"].var(ddof=1)
+best, fixed = t.loc[t["sharpe"].idxmax()], t.loc["12m"]
+print(pd.Series({"variant with the best Sharpe": t["sharpe"].idxmax(), "trials": len(t),
+                 "variance of trial Sharpes": v_trend}))
+print(pd.DataFrame({
+    "6m, best of six": {
+        "per-period Sharpe": best["sharpe"],
+        "probabilistic Sharpe ratio": RG.probabilistic_sharpe(best["sharpe"], best["n"], best["skew"], best["kurtosis"]),
+        "expected best from luck": RG.expected_max_sharpe(len(t), v_trend),
+        "deflated Sharpe ratio": RG.deflated_sharpe(best["sharpe"], best["n"], best["skew"], best["kurtosis"],
+                                                    len(t), v_trend)},
+    "12m, fixed in advance": {
+        "per-period Sharpe": fixed["sharpe"],
+        "probabilistic Sharpe ratio": RG.probabilistic_sharpe(fixed["sharpe"], fixed["n"], fixed["skew"],
+                                                              fixed["kurtosis"]),
+        "expected best from luck": np.nan, "deflated Sharpe ratio": np.nan},
+}).T)
 
 # %% [markdown]
 # ## Step 4: Probability of backtest overfitting
@@ -73,3 +82,29 @@ print("Moving-average sweep: best", sharpes.idxmax(), f"{sharpes.max():.3f}", " 
 print("Moving-average sweep:", RG.pbo(sweep, n_blocks=16))
 print("SPA p-values against cash:", RG.spa_test(sweep, reps=2000, seed=1))
 print("SPA p-values against holding SPY:", RG.spa_test(sweep, benchmark=excess.iloc[260:], reps=2000, seed=1))
+
+# %% [markdown]
+# ## Step 5: Count every trial the workshop has run
+
+# %%
+for name in sweep:
+    reg.log("SPY timing", {"windows": name}, sweep[name], periods=252)
+quintiles = FR.load_sorted_portfolios("operating profitability")
+reg.log("A: quality tilt", {"portfolio": "Hi 20"}, quintiles["Hi 20"] - ff_m["rf"].reindex(quintiles.index),
+        periods=12)
+sectors = pd.concat({t: data.load_prices(t)["adj_close"] for t in SG.SECTORS}, axis=1).dropna()
+reg.log("C: sector reversal", {"cost_bps": 0}, SG.reversal(sectors)[0], periods=52)
+everything = reg.table()
+print(everything.groupby("hypothesis", sort=False).agg(trials=("id", "size"),
+                                                       best_annual_Sharpe=("annual_sharpe", "max")))
+v_all = everything["annual_sharpe"].var(ddof=1) / 12       # in monthly units, like the trend variants
+print(pd.DataFrame({
+    f"trend lookbacks only, N = {len(t)}": {
+        "expected best from luck (annual)": RG.expected_max_sharpe(len(t), v_trend) * np.sqrt(12),
+        "deflated Sharpe ratio of 6m": RG.deflated_sharpe(best["sharpe"], best["n"], best["skew"],
+                                                          best["kurtosis"], len(t), v_trend)},
+    f"every trial logged, N = {len(everything)}": {
+        "expected best from luck (annual)": RG.expected_max_sharpe(len(everything), v_all) * np.sqrt(12),
+        "deflated Sharpe ratio of 6m": RG.deflated_sharpe(best["sharpe"], best["n"], best["skew"],
+                                                          best["kurtosis"], len(everything), v_all)},
+}).T)

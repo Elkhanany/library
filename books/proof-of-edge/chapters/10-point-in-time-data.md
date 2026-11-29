@@ -22,6 +22,7 @@ The question for the account: *would the account have earned what a backtest say
 
 - Check a price history against the New York Stock Exchange (NYSE) calendar with exchange-calendars.
 - Reconstruct the prices actually printed before a split, and see what unadjusted data does to returns.
+- Detect a split that the data did not record, and join two downloads without inventing a return.
 - Measure the delay between a fiscal year end and the 10-K that makes it public.
 - Measure survivorship bias on simulated stocks with a known expected return.
 - Split the survivorship bias in the S&P 500 into its parts, using a real equal-weight fund as the honest benchmark.
@@ -42,7 +43,9 @@ A backtest asks what would have happened if you had followed a rule. It can only
 - **Reporting lag.** Accounts for a year ending December 31 are public weeks later. A test that uses them on January 1 uses the future.
 - **Corporate actions.** Splits, dividends and ticker changes rewrite price histories. A history adjusted for a split that had not yet happened is not what anyone saw.
 
-Each section of this session measures one of them.
+Free data has two more holes, which this session cannot fill. Yahoo keeps no prices for delisted companies, so their last return, the **delisting return**, is missing; research databases such as CRSP record it. And a ticker that changed hands can carry another company's history, or none.
+
+Each section of this session measures one of the four.
 
 ## Check the calendar
 
@@ -116,9 +119,47 @@ Name: split, dtype: float64
 date
 2024-06-07     1,208.8800        120.8880       -0.0009          -0.0009
 2024-06-10       121.7900        121.7900       -0.8993           0.0075
+Split-sized moves in the printed prices, with no split record: ['2021-07-20', '2024-06-10']
+The same check, with Yahoo's split record: 0
 ```
 
 From printed prices, June 10 looks like a fall of 89.93%. In fact NVIDIA rose 0.75% that day. Any return computed from unadjusted prices across a split is wrong, and the error is enormous. The opposite error is subtler. Adjusting for a split before its announcement uses information that did not yet exist. That matters for rules that use the price level itself, such as "stocks under $10".
+
+## Detect a split nobody recorded
+
+A data source that misses a split leaves a jump in its history that looks like a crash or a windfall. Such a jump has a signature: the price changes by a ratio close to a whole number n, or to 1/n. Real days almost never do. Add a detector to `edgelab/pit.py`:
+
+```python
+def split_errors(close, splits=None, tolerance=0.02, largest=20):
+    ratio = (close / close.shift(1)).to_numpy()[:, None]
+    n = np.arange(2, largest + 1)
+    near = (np.abs(ratio * n - 1) < tolerance) | (np.abs(ratio / n - 1) < tolerance)
+    hits = pd.Series(near.any(axis=1), index=close.index)
+    if splits is not None:
+        hits &= ~(splits.reindex(close.index).fillna(0.0) > 0)
+    return close.index[hits.to_numpy()]
+```
+
+The last two lines of Step 2's output come from it. On NVIDIA's printed prices with no split record, it finds both splits: July 20, 2021, four-for-one, and June 10, 2024, ten-for-one. With Yahoo's record of splits, it finds nothing left to explain. Step 5 runs it on the adjusted history of every S&P 500 member. Run it on every new price source before you use it.
+
+## Two downloads do not splice
+
+Yahoo's adjusted close is not a fixed record. After every new dividend, Yahoo adjusts the whole history again, so every earlier price moves down a little. Two downloads of the same ticker, made months apart, therefore sit on different scales. Each is internally consistent: its returns agree with the other's to the last decimals. But joining their levels, one after the other, creates a return at the seam that never happened.
+
+Session 13 needs exactly that join: prices from 2005 to 2014 added to the workshop's window. Add a function to `edgelab/pit.py` that joins returns instead of levels. Within each download it keeps that download's own returns. At the seam it rebuilds the return from the printed close plus any dividend paid that day:
+
+```python
+def splice_adjusted(early, late):
+    r_early = early["adj_close"].pct_change()
+    r_late = late["adj_close"].pct_change()
+    r_late.iloc[0] = (late["close"].iloc[0] + late["dividends"].iloc[0]) / early["close"].iloc[-1] - 1
+    returns = pd.concat([r_early, r_late]).fillna(0.0)
+    return (1 + returns).cumprod().rename(late["adj_close"].name)
+```
+
+`test_splice_ignores_a_rescaled_history` builds two downloads whose adjusted closes differ by 10%, as if a dividend fell between them. Joined naively, the seam shows a fall of 9.1% that never happened. Spliced, every return matches the truth. Yahoo's `close` is adjusted for splits but not for dividends, so the seam return is wrong only if a split falls between the two downloads.
+
+The same rule applies to any data you keep: freeze what a result was computed from, and record when you downloaded it. A cache, like the one Session 1 built, is a freeze.
 
 ## Measure the reporting lag
 
@@ -293,7 +334,8 @@ To run the comparison, run Step 5. It prints download messages for any ticker wi
 
 ```
 {'members on the list': 503, 'list downloaded': '2026-11-29', 'joined by 2015-01-01': 314, 'joined after': 189}
-{'with prices from 2015-01-02': 457, 'no Yahoo data': 3}
+{'with prices from 2015-01-02': 457, 'of those, joined by 2015': 314, 'joined later': 143, 'no Yahoo data': 3}
+Adjusted histories with a split-sized move and no split: 0
                                          CAGR  growth of $1
 today's members, equal weight          0.1526        4.7654
 members by 2015, equal weight          0.1362        4.0700
@@ -301,15 +343,21 @@ RSP (the real equal-weight index fund) 0.1011        2.8844
 SPY                                    0.1343        3.9974
 ```
 
-The first two lines come from the snapshot, downloaded on November 29, 2026. With `snapshot=False` they reflect the day you download the list. Of its 503 members, 189 joined after January 1, 2015. The three tickers with no data have no prices before 2026: they are recent listings.
+The first two lines come from the snapshot, downloaded on November 29, 2026. With `snapshot=False` they reflect the day you download the list. Of its 503 members, 189 joined after January 1, 2015. The three tickers with no data have no prices before 2026: they are recent listings. Of the rest, 457 have prices on January 2, 2015: all 314 early members, and 143 of the later ones. The other 46 later members were not yet trading, so `equal_weight` leaves them out. No adjusted history shows a split-sized move without a split.
 
-Read the bias from the top down:
+Read the gaps from the top down:
 
-- Today's members, equal-weighted, compounded at 15.26% a year.
-- Dropping the 189 companies added later lowers that to 13.62%. The 1.64-point gap is **selection**: companies join the index because they grew.
-- RSP, which held the real members, compounded at 10.11%. The further 3.51-point gap is mostly **survivorship**: the members removed since 2015 are missing from the second line. It also includes RSP's fees and trading costs, and small differences in rebalancing.
+- Today's 457 members with 2015 prices, equal-weighted, compounded at 15.26% a year.
+- Dropping the 143 that joined later lowers that to 13.62%. The 1.64-point gap is **selection**: companies join the index because they grew.
+- RSP, which held the real members, compounded at 10.11%. The further 3.51-point gap is a residual. This test does not separate its parts:
+    - **Survivorship.** Members removed since 2015, many after falling, are missing from the second line.
+    - **Later members.** RSP held each company added after 2015 while it was in the index.
+    - **Takeovers.** Members that were acquired left at a premium. RSP earned it, and the second line does not include them, which pushes the gap the other way.
+    - **Costs.** RSP's expense ratio of 0.20% a year, and its trading costs.
+    - **Method.** RSP rebalances on its own schedule. The method matters: Exercise 4 shows that buy-and-hold instead of quarterly rebalancing moves the second line by more than 2 points.
+    - **The list itself.** Wikipedia's date added is the latest one, so a company that left and rejoined, or a successor company, can be misdated.
 
-In total, a backtest on today's members overstates the honest result by 5.15 points a year. Over 11 years, a dollar grows to $4.77 in that backtest and to $2.88 in the fund that held the real members.
+In total, a backtest on today's members overstates the honest result by 5.15 points a year. Over 11 years, a dollar grows to $4.77 in that backtest and to $2.88 in the fund that held the real members. Selection explains a third of the gap. The rest mixes survivorship with other effects that only point-in-time membership data could separate.
 
 This is why Session 7 tested Candidate A on the French library's portfolios, which include delisted companies, and not on stocks from Yahoo.
 
@@ -319,11 +367,12 @@ This is why Session 7 tested Candidate A on the French library's portfolios, whi
 2. Run `session_gaps` on LLY and on the PUT index from Session 3. Do index series follow the same calendar as stocks?
 3. Add 20 smaller companies to the list in Step 3. Find their tickers in the S&P 500 list's sector column. Is their median filing lag longer?
 4. Change `rebalance="QE"` to `None` in Step 5, for buy-and-hold. Which comparison changes most, and why?
+5. Set `EDGELAB_CACHE` to a new, empty folder and download SPY again. Compare the new adjusted close with your cached one on January 2, 2015, and compare their daily returns. Which differs, and why does that matter for splicing?
 
 ## Commit your work
 
 ```bash
-git add edgelab tests notebooks
+git add edgelab tests notebooks research
 git commit -m "Session 10: calendar, splits, filing lags and survivorship"
 ```
 
@@ -333,7 +382,7 @@ git commit -m "Session 10: calendar, splits, filing lags and survivorship"
 
     <details><summary>Answer</summary>
 
-    Selection: it includes companies added later because they grew, which pushes the result up. Survivorship: it leaves out companies removed since 2015, many after falling, which also pushes it up. In this session the two together overstated the result by 5.15 points a year.
+    Selection: it includes companies added later because they grew, which pushes the result up. Survivorship: it leaves out companies removed since 2015, many after falling, which also pushes it up. In this session the backtest beat the fund that held the real members by 5.15 points a year. Selection explained 1.64 points. The rest mixes survivorship with costs, takeovers and differences in method.
 
     </details>
 
@@ -356,10 +405,11 @@ git commit -m "Session 10: calendar, splits, filing lags and survivorship"
 ## Summary
 
 - SPY's price history has exactly one row for each of the 2,766 NYSE sessions from 2015 to 2025.
-- Unadjusted prices turned NVIDIA's ten-for-one split into a fake fall of 89.93%.
+- Unadjusted prices turned NVIDIA's ten-for-one split into a fake fall of 89.93%. A detector for split-sized moves found both of NVIDIA's splits when the record was removed, and no unrecorded split among 457 adjusted histories.
+- Yahoo re-adjusts its history after every dividend, so two downloads made on different dates join by their returns, never by their levels.
 - The median 10-K arrived 43.5 days after the fiscal year ended, for eight of the largest companies.
 - On simulated stocks, the survivors overstated true growth by about 3 points a year.
-- On the S&P 500, a backtest on today's members overstated the honest result by 5.15 points a year: 1.64 from selection and 3.51 mostly from survivorship.
+- On the S&P 500, a backtest on today's members overstated the honest result by 5.15 points a year: 1.64 from selection, and a residual of 3.51 that mixes survivorship with costs, takeovers and differences in method.
 
 ## Next session
 

@@ -71,14 +71,34 @@ act = daily.sub(passive.reindex(daily.index), axis=0)
 ir = act.mean() / act.std() * np.sqrt(252)
 best = act[ir.idxmax()]
 per_period = act.mean() / act.std()
+# pandas reports excess kurtosis (normal = 0); the deflated Sharpe ratio expects Pearson's (normal = 3).
 print(pd.Series({"best lookback": ir.idxmax(), "best information ratio": ir.max(),
                  "median information ratio": ir.median(),
                  "deflated Sharpe of the best": RG.deflated_sharpe(per_period.max(), len(best), float(best.skew()),
                                                                    float(best.kurt() + 3), 60, per_period.var())}))
 
 # %% [markdown]
-# ## Step 6: The shuffle test
+# ## Step 6: The shuffle test, with the search inside it
 
 # %%
-rule = lambda r: rocket.positions(r)
-print(A.shuffle_test(rule, sectors, n=100, seed=2))
+def fast_positions(r, lookback):
+    """rocket.positions, vectorized: the same ranks from summed log returns, fast enough to run 6,000 times."""
+    momentum = np.log1p(r).rolling(lookback).sum()
+    return (momentum.rank(axis=1, ascending=False) <= 5).astype(float) / 5
+
+
+print("Largest difference from rocket.positions:",
+      max((fast_positions(sectors, lb) - rocket.positions(sectors, lb)).abs().max().max() for lb in (1, 5, 60)))
+
+
+def audit_statistics(r):
+    passive = r.mean(axis=1)
+    def ir(lb):
+        s = A.strategy_returns(fast_positions(r, lb), r)
+        return A.annual_sharpe(s - passive.reindex(s.index))
+    five = A.strategy_returns(fast_positions(r, 5), r)
+    return {"5-day rule, Sharpe": A.annual_sharpe(five), "5-day rule, information ratio": ir(5),
+            "best of 60, information ratio": max(ir(lb) for lb in range(1, 61))}
+
+
+print(A.shuffle_test(audit_statistics, sectors, n=100, seed=2))

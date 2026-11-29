@@ -55,6 +55,44 @@ def cpcv_sharpes(variants: pd.DataFrame, n_folds: int = 6, n_test_folds: int = 2
     return pd.Series(out, name="out-of-sample Sharpe")
 
 
+def fold_sharpes(returns: pd.Series, n_folds: int = 6, periods: int = 12) -> pd.DataFrame:
+    """The annualized Sharpe ratio of one strategy in each of the blocks that CPCV uses.
+
+    Each block appears in several CPCV test sets, so one bad block can sink
+    several splits at once. This table shows the blocks themselves.
+    """
+    r = returns.dropna()
+    rows = []
+    for block in np.array_split(np.arange(len(r)), n_folds):
+        piece = r.iloc[block]
+        rows.append({"from": piece.index[0].date(), "to": piece.index[-1].date(),
+                     "Sharpe": piece.mean() / piece.std(ddof=1) * np.sqrt(periods)})
+    return pd.DataFrame(rows)
+
+
+def information_ratio(results, periods: int = 12) -> float:
+    """Annualized alpha over annualized residual volatility, from a fitted regression.
+
+    `results` is a statsmodels fit with a constant, such as
+    factors.factor_regression returns.
+    """
+    return float(results.params["const"] * periods / np.sqrt(results.mse_resid * periods))
+
+
+def min_track_record(sharpe: float, skew: float, kurtosis: float, benchmark: float = 0.0,
+                     confidence: float = 0.95) -> float:
+    """Minimum track record length: how many periods prove a Sharpe ratio above `benchmark`.
+
+    Bailey and López de Prado (2012). All Sharpe ratios are per period.
+    Kurtosis is Pearson's (normal is 3). It is the number of periods at which
+    the probabilistic Sharpe ratio reaches `confidence`.
+    """
+    if sharpe <= benchmark:
+        return float("inf")
+    z = st.norm.ppf(confidence)
+    return float(1 + (1 - skew * sharpe + (kurtosis - 1) / 4 * sharpe ** 2) * (z / (sharpe - benchmark)) ** 2)
+
+
 def sharpe_posterior(sharpe: float, se: float, prior_mean: float = 0.0,
                      prior_sd: float = 0.5) -> dict:
     """Combine an estimated Sharpe ratio with a normal prior on the true one.

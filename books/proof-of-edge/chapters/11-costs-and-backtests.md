@@ -63,20 +63,28 @@ def breakeven_cost(gross, turnover):
     return float(gross.mean() / turnover.reindex(gross.index).fillna(0.0).mean())
 
 
+def impact_shares(traded_fraction, daily_vol, daily_volume_value):
+    tau, sigma, v = (np.atleast_1d(np.asarray(x, dtype=float))
+                     for x in (traded_fraction, daily_vol, daily_volume_value))
+    cost = tau * sigma * np.sqrt(tau / v)
+    return cost / cost.sum()
+
+
 def capacity(annual_edge, rebalances_per_year, traded_fraction, daily_vol,
              daily_volume_value, y=1.0, share_of_edge=0.5):
-    per_year = rebalances_per_year * traded_fraction
-    root = share_of_edge * annual_edge / (per_year * y * daily_vol)
-    return float(daily_volume_value / traded_fraction * root ** 2)
+    tau, sigma, v = (np.atleast_1d(np.asarray(x, dtype=float))
+                     for x in (traded_fraction, daily_vol, daily_volume_value))
+    per_root_dollar = (rebalances_per_year * tau * y * sigma * np.sqrt(tau / v)).sum()
+    return float((share_of_edge * annual_edge / per_root_dollar) ** 2)
 ```
 
 **Turnover** is the fraction of capital traded in a period: buying 10% of the portfolio and selling another 10% is turnover of 0.2. The **break-even cost** is the cost per dollar traded at which the average net return falls to zero. Compare it with what trading actually costs: the further apart the two are, the safer the edge.
 
-`capacity` solves the square-root law for the assets at which impact costs take a chosen share of the edge. If each rebalance trades a fraction τ of assets A, the annual impact cost is (rebalances × τ) × Y·σ·√(Aτ/V). Setting that equal to a share s of the edge E and solving for A gives:
+`capacity` solves the square-root law for the assets at which impact costs take a chosen share of the edge. A strategy usually trades several assets at once, and the impact costs add up. Suppose each rebalance trades a fraction τᵢ of assets A in asset i, which has daily volatility σᵢ and daily dollar volume Vᵢ. As a share of A, the annual impact cost is the sum over assets of R × τᵢ × Y·σᵢ·√(A·τᵢ/Vᵢ), where R is the number of rebalances a year. Setting that equal to a share s of the edge E and solving for A gives:
 
-A = (V/τ) × (s·E / (rebalances × τ × Y × σ))²
+√A = s·E / Σᵢ (R × τᵢ × Y × σᵢ × √(τᵢ/Vᵢ))
 
-`test_capacity_round_trips` plugs the answer back into the impact formula and checks that the cost equals half the edge.
+For a single asset this is the same formula in fewer symbols. `impact_shares` splits the total cost by asset, which shows where capacity runs out. `test_capacity_round_trips` plugs the answer back into the impact formula and checks that the cost equals half the edge. `test_capacity_sums_impact_across_assets` does the same for two assets, and checks that the pair can hold less than either asset alone.
 
 ## Three engines, one rule
 
@@ -128,7 +136,7 @@ def backtesting_py_backtest(prices, fast, slow, fee=0.0, cash=1_000_000.0):
     return stats["_equity_curve"]["Equity"] / cash
 ```
 
-All three fill at the close of the day the signal appears. In your own engine, that is the position decided at today's close earning tomorrow's return. In vectorbt, `from_signals` fills orders at the bar's close by default. In backtesting.py, `trade_on_close=True` does the same; its default is the next bar's open. backtesting.py buys whole shares only, so start it with $1 million to make the rounding negligible. Its licence is the AGPL, which matters if you build a product on it.
+All three fill at the close of the day the signal appears. In your own engine, that is the position decided at today's close earning tomorrow's return. In vectorbt, `from_signals` fills orders at the bar's close by default. In backtesting.py, `trade_on_close=True` does the same; its default is the next bar's open. Step 1 scales Yahoo's open, high and low by the same adjustment factor as the close, adj_close / close, so that a fill at the next open would be at a real adjusted price. backtesting.py buys whole shares only, so start it with $1 million to make the rounding negligible. Its licence is the AGPL, which matters if you build a product on it.
 
 To test the module, run:
 
@@ -194,18 +202,19 @@ QUAL compounded at 12.85% a year against SPY's 13.46%, with a lower Sharpe ratio
 
 ## How much could Candidate B manage?
 
-To estimate capacity for each of Candidate B's ETFs, using 2025's dollar volume and volatility, run Step 4. The output is similar to the following:
+To estimate the capacity of Candidate B's whole sleeve, run Step 4. It uses 2025's dollar volume and volatility for each ETF, and the share of the sleeve each ETF trades at an average rebalance. The output is similar to the following:
 
 ```
-     daily dollar volume ($ millions)  daily volatility  capacity ($ millions)
-SPY                       44,779.3107            0.0123           729,332.8007
-EFA                        1,331.8050            0.0104            30,324.9886
-TLT                        3,256.1254            0.0075           141,387.2354
-GLD                        3,880.9306            0.0125            61,084.6922
-DBC                           19.1233            0.0096               507.3705
+     daily dollar volume ($ millions)  daily volatility  traded per rebalance  share of impact cost
+SPY                       44,779.3107            0.0123                0.0196                0.0081
+EFA                        1,331.8050            0.0104                0.0306                0.0779
+TLT                        3,256.1254            0.0075                0.0409                0.0558
+GLD                        3,880.9306            0.0125                0.0487                0.1103
+DBC                           19.1233            0.0096                0.0353                0.7479
+Annual edge before costs: 0.0078  sleeve capacity: $274 million
 ```
 
-The binding constraint is the commodity ETF, DBC, which trades about $19 million a day. At about $507 million, impact would take half of the sleeve's edge in that one asset. The $100,000 account is far from any of these limits. Capacity matters for a fund. For you, the lesson is to check the thinnest market in a strategy, not the deepest.
+At about $274 million, impact costs across the five ETFs would take half of the sleeve's edge of 0.78% a year. The commodity ETF, DBC, trades about $19 million a day, and it alone would cause 75% of the impact cost. The $100,000 account is far from that limit. Capacity matters for a fund. For you, the lesson is to add up the costs across every market a strategy trades, and to look first at the thinnest one.
 
 ## Exercises
 
@@ -213,11 +222,12 @@ The binding constraint is the commodity ETF, DBC, which trades about $19 million
 2. Sweep the crossover's windows: fast from 10 to 50 and slow from 100 to 250. Log every result in your journal. Session 12 asks how many you tried.
 3. Find Candidate B's turnover for the 3-month lookback. Is its break-even cost higher or lower than the 12-month version's?
 4. Compute the impact cost of selling $100,000 of DBC in one day. Is it larger or smaller than the spread?
+5. This session assumes spreads of a few basis points. Estimate DBC's spread instead, from the daily highs and lows you already have, with the estimator of Corwin and Schultz (2012). How does it compare with SPY's?
 
 ## Commit your work
 
 ```bash
-git add edgelab tests notebooks
+git add edgelab tests notebooks research
 git commit -m "Session 11: three engines, costs, Candidate A as a fund, capacity"
 ```
 
@@ -252,7 +262,7 @@ git commit -m "Session 11: three engines, costs, Candidate A as a fund, capacity
 - Three engines agreed on SPY's 50/200-day crossover to within 0.01%. The rule turned $1 into $2.39, against $4.00 for holding SPY.
 - Candidate B trades 2.10 times its capital a year and breaks even at 37 basis points per dollar, far above the cost of trading liquid ETFs.
 - QUAL, the investable version of Candidate A, compounded at 12.85% a year against SPY's 13.46%, with a CAPM alpha of −0.09%.
-- Candidate B's capacity is set by its thinnest market, DBC, at about $507 million.
+- Candidate B's sleeve could hold about $274 million before impact took half its edge. Its thinnest market, DBC, would cause 75% of that cost.
 
 ## Next session
 
