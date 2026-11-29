@@ -103,7 +103,7 @@ The degrees of freedom of the t distribution, ν, are about 5.6 and 5.9. Even af
 
 A model's fit is not a forecast. To test forecasts, make them as you would have: at each month end, with data up to that day only, forecast the volatility of the next 21 trading days. Then compare with what happened.
 
-Add the comparison to `edgelab/risk.py`. It compares three forecasters: GJR-GARCH refitted at each month end; EWMA with λ = 0.94, the RiskMetrics choice; and the trailing year's standard deviation:
+Add the comparison to `edgelab/risk.py`. It compares three forecasters. The first is GJR-GARCH, refitted at each month end. The second is EWMA with λ = 0.94, the RiskMetrics choice. The third is the trailing year's standard deviation:
 
 ```python
 def monthly_vol_forecasts(returns, min_obs=500, horizon=21, periods=252):
@@ -169,7 +169,7 @@ def shrunk_cov(returns):
     return pd.DataFrame(lw.covariance_, index=returns.columns, columns=returns.columns), float(lw.shrinkage_)
 ```
 
-Two tests check them. `test_ewma_covariance_tracks_a_constant_covariance` feeds 20,000 days with a known, constant covariance to the EWMA, and requires it to find that covariance. `test_shrinkage_beats_the_sample_covariance_with_few_observations` draws 30 days for 20 assets, fewer than two observations per asset, 30 times. The shrunk estimate's average error must be below 80% of the sample covariance's.
+Two tests check them. `test_ewma_covariance_tracks_a_constant_covariance` feeds the EWMA 20,000 days with a known, constant covariance. The EWMA must find that covariance. `test_shrinkage_beats_the_sample_covariance_with_few_observations` draws 30 days for 20 assets, fewer than two observations per asset, 30 times. The shrunk estimate's average error must be below 80% of the sample covariance's.
 
 Run Step 3. The output is similar to the following:
 
