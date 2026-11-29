@@ -119,7 +119,7 @@ def lo_sharpe(returns: pd.Series, rf=0.0, periods: int = 12, lags: int | None = 
             "scale used": float(np.sqrt(q)), "scale corrected": float(eta)}
 
 
-def vol_scaling(returns: pd.Series, horizons=(1, 5, 21, 63), periods: int = TRADING_DAYS) -> pd.DataFrame:
+def vol_scaling(returns: pd.Series, horizons=(1, 5, 21, 63), periods: int = 252) -> pd.DataFrame:
     """Does volatility grow with √T? Annualized volatility measured at several horizons.
 
     For each horizon h, returns are summed over non-overlapping blocks of h

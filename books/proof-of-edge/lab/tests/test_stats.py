@@ -48,3 +48,36 @@ def test_years_to_prove_has_the_power_it_claims():
         draws = rng.normal(alpha / 252, te / np.sqrt(252), (2000, n))
         t = draws.mean(axis=1) / (te / np.sqrt(252) / np.sqrt(n))
         assert (t > 1.96).mean() == pytest.approx(power, abs=0.03)
+
+
+# Session 17: autocorrelation and the √T rule
+
+def ar1(n, rho, seed):
+    rng = np.random.default_rng(seed)
+    e = rng.normal(0, 0.01, n)
+    x = np.empty(n)
+    x[0] = e[0]
+    for t in range(1, n):
+        x[t] = rho * x[t - 1] + e[t]
+    return pd.Series(x)
+
+
+def test_vol_scales_with_root_t_only_without_autocorrelation():
+    from edgelab.stats import vol_scaling
+
+    independent = vol_scaling(ar1(20000, 0.0, 10), horizons=(1, 5, 20))
+    trending = vol_scaling(ar1(20000, 0.3, 11), horizons=(1, 5, 20))
+    assert independent.loc[20, "variance ratio"] == pytest.approx(1.0, abs=0.1)
+    assert independent.loc[20, "p-value"] > 0.05
+    # For AR(1), the long-horizon variance ratio tends to (1 + rho)/(1 - rho) = 1.86.
+    assert trending.loc[20, "variance ratio"] == pytest.approx(1.86, abs=0.25)
+    assert trending.loc[20, "p-value"] < 0.001
+
+
+def test_lo_sharpe_is_the_usual_one_without_autocorrelation():
+    from edgelab.stats import lo_sharpe
+
+    out = lo_sharpe(ar1(20000, 0.0, 12) + 0.002, periods=12)
+    assert out["Lo-adjusted"] == pytest.approx(out["usual"], rel=0.05)
+    trending = lo_sharpe(ar1(20000, 0.3, 13) + 0.002, periods=12)
+    assert trending["Lo-adjusted"] < 0.8 * trending["usual"]
