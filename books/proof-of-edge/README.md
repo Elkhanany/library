@@ -2,7 +2,7 @@
 
 A hands-on workshop in quantitative trading. Participants build a small research toolkit in Python, on the standard open-source libraries, and use it to decide what a real $100,000 portfolio should hold. Every result is tested, and every decision is written down.
 
-The workshop is in draft. Sessions 0 to 14 (Modules 0 to III) are written and their code runs. `PLAN.md` specifies all 34 sessions, the objectives and checkpoint of each module, and what participants build by the end: a tested package, a Portfolio Decision Dossier and a paper-trading record.
+The workshop is in draft. Sessions 0 to 20 (Modules 0 to IV) are written and their code runs. `PLAN.md` specifies all 34 sessions, the objectives and checkpoint of each module, and what participants build by the end: a tested package, a Portfolio Decision Dossier and a paper-trading record.
 
 ## What is here
 
