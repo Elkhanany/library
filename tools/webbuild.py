@@ -2,6 +2,15 @@
 """
 Emit docs/ — the published site, which Cloudflare Pages serves at the root of its domain.
 
+    python3 tools/webbuild.py                  every book, then the hub, the bar and the app layer
+    python3 tools/webbuild.py proof-of-edge    only the books named, then the same three
+
+Naming books renders only those. Every other book's directory in docs/ is left
+exactly as it is, and the hub, nav.py and pwa.py are then run over the whole
+tree, so the shelf, the bar and the app's catalogue still list every book. A
+full run renders every chapter in Chromium and rewrites figure coordinates when
+Chromium moves, so a change to one book should not cost a rebuild of five.
+
 Differs from build/ in one way that matters: the website shares one stylesheet and
 one set of maths fonts across every page instead of inlining them into each file.
 That is wrong for Dropbox (where each file is previewed in isolation and relative
@@ -232,7 +241,8 @@ def landing_page(bk, stats):
         tag = "a" if live else "div"
         href = ' href="contents.html#sec-%d"' % i if live else ""
         cls = "arc-row" if live else "arc-row pending"
-        count = ("%d of %d chapters" % (done, total)) if live else ("%d chapters" % total)
+        count = (("%d of %d %s" % (done, total, bk.chapters_name)) if live
+                 else ("%d %s" % (total, bk.chapters_name)))
         rows.append(
             '<{t} class="{c}"{h}><div class="arc-k">{k}</div>'
             '<div class="arc-b"><div class="arc-t">{ti}</div><p>{b}</p></div>'
@@ -784,7 +794,7 @@ async def build_book(bk, browser):
         m = re.search(r"<!--SCRIPT-->(.*?)<!--/SCRIPT-->", raw, re.S)
         extra = "<script>\n" + m.group(1) + "\n</script>" if m else ""
         await render(src, f"{num} {title}",
-                     f"Chapter {num} of {bk.title}: {title}.",
+                     f"{bk.chapter_name} {num} of {bk.title}: {title}.",
                      bp.sidebar_head("chapter", slug), "", extra,
                      os.path.join(out, slug + ".html"), count_into_stats=True)
         n += 1
@@ -828,14 +838,26 @@ async def build_book(bk, browser):
     return n, stats
 
 
-async def main():
+async def main(only=None):
     os.makedirs(DOCS, exist_ok=True)
     library.write(os.path.join(DOCS, ".nojekyll"), "")
+
+    known = [b.slug for b in library.books()]
+    unknown = [s for s in (only or []) if s not in known]
+    if unknown:
+        raise SystemExit("webbuild: no book %s. The books are: %s"
+                         % (", ".join(unknown), ", ".join(known)))
 
     results = []
     async with async_playwright() as pw:
         browser = await pw.chromium.launch()
         for bk in library.books():
+            if only and bk.slug not in only:
+                # Not rebuilt: its pages stay as they are in docs/. The hub
+                # counts its written chapters from the source, which is the
+                # number build_book() would have returned.
+                results.append((bk, len(bk.written()), None))
+                continue
             n, stats = await build_book(bk, browser)
             results.append((bk, n, stats))
             print(f"  {bk.slug}: {n}/{stats['planned']} chapters, "
@@ -870,4 +892,4 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main(sys.argv[1:] or None))

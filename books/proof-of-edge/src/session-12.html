@@ -1,0 +1,305 @@
+<p class="eyebrow">Module III · Confirming an edge · Session 12</p>
+
+<h1>The trial registry and multiple testing</h1>
+
+<p>In this session, you count your trials. A backtest's p-value assumes it was the only test run, but research runs many: lookbacks, windows, universes, filters. You build a registry that logs every backtest, then use what it records to judge the best result honestly. You apply three tools to Candidate B's lookbacks and to the moving-average rules from Session 11: Hansen's test for superior predictive ability, the deflated Sharpe ratio, and the probability of backtest overfitting. Last, you log every trial the workshop has run so far, and see how the count changes the verdict.</p>
+
+<p>The question for the account: <em>after counting every variant tried, is any edge left, and can you tell which variant has it?</em></p>
+
+<h2 id="objectives">Objectives</h2>
+
+<ul>
+<li>Log every backtest to an append-only registry, with the statistics later tests need, and log each trial only once.</li>
+<li>Test whether any of several variants beats a benchmark, allowing for the search, with arch's SPA and StepM tests.</li>
+<li>Compute the deflated Sharpe ratio of the variant a search chose, and the probabilistic Sharpe ratio of a variant fixed in advance.</li>
+<li>Estimate the probability of backtest overfitting by combinatorially symmetric cross-validation.</li>
+<li>Choose the right benchmark for a test, and see how the wrong one manufactures significance.</li>
+</ul>
+
+<h2 id="before-you-begin">Before you begin</h2>
+
+<ul>
+<li>Complete Session 11.</li>
+<li>Allow about 2 to 3 hours. This session has more statistics than most. It works well in two sittings: the registry and the SPA test first, then the deflated Sharpe ratio and PBO.</li>
+<li>You create <code>edgelab/registry.py</code>.</li>
+<li>The notebook is <code>notebooks/s12_trials.py</code>.</li>
+</ul>
+
+<h2 id="why-the-best-backtest-lies">Why the best backtest lies</h2>
+
+<p>Session 4 showed that the best of 200 strategies with no edge has a 5-year Sharpe ratio of about 1.25. The same arithmetic applies to every search you run. If you try six lookbacks and keep the best, its Sharpe ratio is the maximum of six noisy estimates, and a maximum is biased upward. The bias grows with the number of trials and with how much their results vary.</p>
+
+<p>Three questions follow, and each has its own tool:</p>
+
+<ul>
+<li><strong>Does any variant beat the benchmark at all, once the search is allowed for?</strong> Hansen's test of superior predictive ability (SPA, 2005) answers this. It bootstraps all the variants together, so their correlation is respected. The Romano–Wolf stepdown (StepM) goes further, and names which variants beat the benchmark.</li>
+<li><strong>Is the chosen variant's Sharpe ratio more than luck would produce from this many trials?</strong> The deflated Sharpe ratio of David Bailey and Marcos López de Prado (2014) answers this.</li>
+<li><strong>Does choosing the in-sample best help out of sample?</strong> The probability of backtest overfitting (PBO) of Bailey, Jonathan Borwein, López de Prado and Qiji Jim Zhu (2017) answers this.</li>
+</ul>
+
+<p>All three need the same input: every trial you ran, not only the one you kept. That is what the registry is for.</p>
+
+<h2 id="write-the-registry">Write the registry</h2>
+
+<p>Create <code>edgelab/registry.py</code>. A registry is an append-only file with one line per backtest. It records the hypothesis, the parameters, the sample, the number of returns per year, and the per-period statistics the tests need: mean, standard deviation, Sharpe ratio, skew and kurtosis.</p>
+
+<pre class="aligned" data-lang="python">import json
+from itertools import combinations
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy import stats as st
+
+EULER_GAMMA = 0.5772156649015329
+
+
+class Registry:
+    def __init__(self, path="research/trials.jsonl"):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def log(self, hypothesis, params, returns, periods, note=""):
+        r = returns.dropna()
+        start, end = str(r.index[0].date()), str(r.index[-1].date())
+        trial_id = f"{hypothesis}|{json.dumps(params, sort_keys=True)}|{start}|{end}"
+        old = self.table()
+        if not old.empty and trial_id in set(old["id"]):
+            return old[old["id"] == trial_id].iloc[0].to_dict()
+        sharpe = float(r.mean() / r.std(ddof=1))
+        entry = {
+            "id": trial_id, "time": pd.Timestamp.now().isoformat(timespec="seconds"),
+            "hypothesis": hypothesis, "params": params, "start": start, "end": end,
+            "periods": int(periods), "n": int(len(r)),
+            "mean": float(r.mean()), "sd": float(r.std(ddof=1)), "sharpe": sharpe,
+            "annual_sharpe": sharpe * float(np.sqrt(periods)),
+            "skew": float(st.skew(r)), "kurtosis": float(st.kurtosis(r, fisher=False)),
+            "note": note,
+        }
+        with open(self.path, "a") as f:
+            f.write(json.dumps(entry) + "\n")
+        return entry
+
+    def table(self, hypothesis=None):
+        if not self.path.exists():
+            return pd.DataFrame()
+        t = pd.read_json(self.path, lines=True)
+        return t if hypothesis is None else t[t["hypothesis"] == hypothesis].reset_index(drop=True)
+
+    def count(self, hypothesis=None):
+        return len(self.table(hypothesis))</pre>
+
+<p>Append-only is the point. A registry you can edit is a registry you can edit after seeing results. Each trial's id joins its hypothesis, its parameters and its sample, so logging the same trial twice adds nothing. That lets you rerun a notebook without counting its trials twice, and without ever deleting the file. In your own project, log every backtest from now on, including the ones that disappoint you. Commit the file with your code.</p>
+
+<p><code>periods</code> is the number of returns per year: 12 for monthly, 52 for weekly, 252 for daily. Sharpe ratios of different frequencies can be compared only once annualized, so the registry stores both. Kurtosis here is Pearson's, for which a normal distribution has 3. The argument <code>fisher=False</code> asks SciPy for it. pandas' <code>.kurt()</code> reports excess kurtosis instead, for which a normal distribution has 0. The formulas below expect Pearson's, so add 3 to a pandas value, as Session 14 does.</p>
+
+<p>The registry keeps summary statistics, not the returns themselves. The SPA, StepM and PBO tests below need the return series, so this notebook passes them from memory. Exercise 1 saves them.</p>
+
+<p>To log Candidate B's lookbacks from 1 to 12 months, run Step 1. The output is similar to the following:</p>
+
+<pre class="aligned">                params    n  sharpe    skew  kurtosis  annual_sharpe
+0   {'lookback': '1m'}  119  0.0966  0.8299    6.3563         0.3347
+1   {'lookback': '2m'}  119  0.1447  0.8163    7.4567         0.5012
+2   {'lookback': '3m'}  119  0.1294  0.8339    6.6481         0.4481
+3   {'lookback': '6m'}  119  0.1576  0.0383    3.7783         0.5459
+4   {'lookback': '9m'}  119  0.0939 -0.2573    3.8757         0.3252
+5  {'lookback': '12m'}  119  0.0450 -0.1644    3.5598         0.1560
+Trend trials logged: 6  months each: 119</pre>
+
+<p>Candidate B, the 12-month lookback, was chosen in Session 8 from the published literature, before any of these were run. It has the lowest Sharpe ratio of the six. The 6-month lookback has the highest, 0.55. The temptation now is to switch to 6 months. The rest of this session shows why that switch would mostly be fitting noise.</p>
+
+<h2 id="test-whether-any-variant-beats-its-benchmark">Test whether any variant beats its benchmark</h2>
+
+<p>Each variant's return is already in excess of cash, so against cash the benchmark is zero. Add wrappers for arch's two tests to <code>edgelab/registry.py</code>. arch works with losses, where lower is better, so the wrappers negate returns:</p>
+
+<pre class="aligned" data-lang="python">def spa_test(returns, benchmark=None, reps=2000, seed=0):
+    from arch.bootstrap import SPA
+
+    bench = benchmark if benchmark is not None else pd.Series(0.0, index=returns.index)
+    df = returns.join(bench.rename("_bench"), how="inner").dropna()
+    spa = SPA(-df["_bench"], -df.drop(columns="_bench"), reps=reps, seed=seed)
+    spa.compute()
+    return {k: float(v) for k, v in spa.pvalues.items()}
+
+
+def stepm_test(returns, benchmark=None, reps=2000, seed=0):
+    from arch.bootstrap import StepM
+
+    bench = benchmark if benchmark is not None else pd.Series(0.0, index=returns.index)
+    df = returns.join(bench.rename("_bench"), how="inner").dropna()
+    sm = StepM(-df["_bench"], -df.drop(columns="_bench"), reps=reps, seed=seed)
+    sm.compute()
+    return list(sm.superior_models)</pre>
+
+<p>Run Step 2. The output is similar to the following:</p>
+
+<pre class="aligned">SPA p-values against cash: {'lower': 0.022, 'consistent': 0.022, 'upper': 0.022}
+StepM, variants that beat cash: ['2m', '6m']
+SPA p-values against the passive twin: {'lower': 0.6408, 'consistent': 0.939, 'upper': 0.946}</pre>
+
+<p>arch reports three SPA p-values. They differ in how they treat variants that look worse than the benchmark. The <strong>upper</strong> p-value assumes every variant could be as good as the benchmark, which is White's older Reality Check: conservative. The <strong>lower</strong> p-value ignores every variant that did worse: liberal. The <strong>consistent</strong> p-value drops only the variants that did clearly worse, and it is the one Hansen recommends you report.</p>
+
+<p>Against cash, all three are 0.022. Even allowing for the search over six lookbacks, it is unlikely that none of them beats cash. StepM names the 2-month and 6-month variants.</p>
+
+<p>Cash is not the only benchmark, though. The trend sleeve is net long on average, so it collects part of the return of simply holding its five ETFs. The third line tests the six lookbacks against the <strong>passive twin</strong> from Session 8: the same ETFs with the same volatility scaling, always long. Against it, the consistent p-value is 0.939. Over this decade, no lookback beat holding the twin, even after allowing for the search. Session 13 makes the twin Candidate B's benchmark.</p>
+
+<p>The next two tests ask about a single variant.</p>
+
+<h2 id="deflate-the-chosen-sharpe-ratio">Deflate the chosen Sharpe ratio</h2>
+
+<p>The <strong>probabilistic Sharpe ratio</strong> (PSR) is the probability that the true Sharpe ratio exceeds a benchmark, given the estimate, the number of observations, and the skew and kurtosis of returns. With a per-period Sharpe ratio SR, n observations, skew γ₃ and kurtosis γ₄:</p>
+
+<p>PSR = Φ[(SR − SR*) √(n − 1) / √(1 − γ₃·SR + (γ₄ − 1)/4 · SR²)]</p>
+
+<p>The <strong>deflated Sharpe ratio</strong> sets the benchmark SR* to the best Sharpe ratio that luck alone would produce from N trials whose Sharpe ratios have variance V:</p>
+
+<p>SR* = √V · [(1 − γ)·Φ⁻¹(1 − 1/N) + γ·Φ⁻¹(1 − 1/(N·e))]</p>
+
+<p>where γ ≈ 0.5772 is the Euler–Mascheroni constant. Add the three functions to <code>edgelab/registry.py</code>:</p>
+
+<pre class="aligned" data-lang="python">def expected_max_sharpe(n_trials, sharpe_variance):
+    if n_trials &lt; 2:
+        return 0.0
+    z = st.norm.ppf
+    return float(np.sqrt(sharpe_variance) * ((1 - EULER_GAMMA) * z(1 - 1 / n_trials)
+                                             + EULER_GAMMA * z(1 - 1 / (n_trials * np.e))))
+
+
+def probabilistic_sharpe(sharpe, n_obs, skew, kurtosis, benchmark=0.0):
+    denom = np.sqrt(1 - skew * sharpe + (kurtosis - 1) / 4 * sharpe ** 2)
+    return float(st.norm.cdf((sharpe - benchmark) * np.sqrt(n_obs - 1) / denom))
+
+
+def deflated_sharpe(sharpe, n_obs, skew, kurtosis, n_trials, sharpe_variance):
+    return probabilistic_sharpe(sharpe, n_obs, skew, kurtosis,
+                                expected_max_sharpe(n_trials, sharpe_variance))</pre>
+
+<p>All Sharpe ratios here are per period, monthly for Candidate B, not annualized.</p>
+
+<p>Which of the two applies depends on how the variant was chosen. The deflated Sharpe ratio corrects the <strong>maximum</strong> of a search, because a maximum is biased upward. So apply it to the variant a search would choose: the one with the best backtest. A variant fixed before any of the trials ran was not chosen by them, so its estimate is not a maximum. Its PSR, against a benchmark of zero, is the right measure, provided it really was fixed first.</p>
+
+<p>Run Step 3. The output is similar to the following:</p>
+
+<pre class="aligned">variant with the best Sharpe       6m
+trials                              6
+variance of trial Sharpes      0.0017
+dtype: object
+                       per-period Sharpe  probabilistic Sharpe ratio  expected best from luck  deflated Sharpe ratio
+6m, best of six                   0.1576                      0.9556                   0.0536                 0.8694
+12m, fixed in advance             0.0450                      0.6869                      NaN                    NaN</pre>
+
+<p>The 6-month lookback has the best Sharpe ratio, 0.16 a month. On its own, its PSR is 0.96. But it is the best of six, and the best of six variants with this much spread would show a Sharpe ratio of 0.054 a month from luck alone. Measured against that, the deflated Sharpe ratio is 0.87. Bailey and López de Prado treat 0.95 as the threshold, the analog of a 5% significance level. So the best lookback falls short once the search is counted.</p>
+
+<p>Candidate B's 12-month lookback was fixed from the published literature before these trials ran, so it needs no deflation. Its PSR is 0.69: a 69% probability that its true Sharpe ratio is above zero, on the design window alone. Session 13 adds data from before 2015.</p>
+
+<h2 id="measure-the-probability-of-overfitting">Measure the probability of overfitting</h2>
+
+<p>PBO asks whether picking the in-sample winner helps out of sample. Cut the data into S blocks. For every way of choosing half the blocks as the in-sample set, find the best variant in sample, then rank it out of sample. If the winner usually ranks in the bottom half out of sample, choosing it is overfitting. PBO is the share of splits where that happens. Add it to <code>edgelab/registry.py</code>:</p>
+
+<pre class="aligned" data-lang="python">def pbo(returns, n_blocks=16):
+    m = returns.dropna().to_numpy()
+    blocks = np.array_split(np.arange(len(m)), n_blocks)
+    n_var = m.shape[1]
+    logits = []
+    for chosen in combinations(range(n_blocks), n_blocks // 2):
+        ins = np.concatenate([blocks[i] for i in chosen])
+        oos = np.concatenate([blocks[i] for i in range(n_blocks) if i not in chosen])
+        sr_in = m[ins].mean(0) / m[ins].std(0, ddof=1)
+        sr_out = m[oos].mean(0) / m[oos].std(0, ddof=1)
+        best = int(np.argmax(sr_in))
+        rank = (sr_out &lt; sr_out[best]).sum() + 1
+        w = rank / (n_var + 1)
+        logits.append(np.log(w / (1 - w)))
+    logits = np.array(logits)
+    return {"pbo": float((logits &lt;= 0).mean()), "splits": len(logits), "median_logit": float(np.median(logits))}</pre>
+
+<p>With 10 blocks there are 252 ways to choose 5; with 16 blocks there are 12,870. To run the tests, run:</p>
+
+<pre class="aligned" data-lang="bash">pytest tests/test_registry.py</pre>
+
+<p>The tests check PBO on two cases with known answers. For 20 variants of pure noise, PBO is near 0.5. When one variant has a real drift, PBO is below 0.1. The SPA tests check the same two cases.</p>
+
+<p>Now run Step 4. It computes PBO for Candidate B's lookbacks, then for 20 moving-average rules on SPY: fast windows from 10 to 50 days and slow windows from 100 to 250. The output is similar to the following:</p>
+
+<pre class="aligned">Trend variants: {'pbo': 0.753968253968254, 'splits': 252, 'median_logit': -0.9162907318741551}
+Moving-average sweep: best 10/100 0.912  median 0.654
+Moving-average sweep: {'pbo': 0.6774669774669775, 'splits': 12870, 'median_logit': -0.6931471805599454}
+SPA p-values against cash: {'lower': 0.013, 'consistent': 0.013, 'upper': 0.013}
+SPA p-values against holding SPY: {'lower': 0.741, 'consistent': 0.9965, 'upper': 0.9965}</pre>
+
+<p>The PBO for the trend lookbacks is 0.75. In three splits out of four, the lookback that looked best in sample ranked in the bottom half out of sample. The family has an edge, by SPA. Choosing a member of the family by its backtest does not find that edge. It finds noise. Switching Candidate B from 12 months to 6 months would be overfitting.</p>
+
+<p>The moving-average sweep teaches the benchmark lesson again, more sharply. Against cash, the SPA p-value is 0.013, apparently significant. But a rule that holds SPY most of the time beats cash because SPY beats cash. The right question is whether a timing rule beats holding SPY. Against that benchmark the p-value is 0.9965: none of the 20 rules did. Choosing the benchmark is part of stating the hypothesis, and it belongs in your journal before the test runs.</p>
+
+<h2 id="count-every-trial-the-workshop-has-run">Count every trial the workshop has run</h2>
+
+<p>The six lookbacks are not the only trials behind Candidate B. Every strategy the workshop has backtested is a draw from the same researchers' search, and the deflated Sharpe ratio asks for all of them. Step 5 logs the ones with return series: the 20 moving-average rules, Candidate A's top quintile from Session 7, and Candidate C's sector reversal from Session 8. Candidate D, the pair from Session 9, failed its cointegration test before any backtest, so it has no returns to log. It still counts as an idea tried. Because their frequencies differ, Step 5 measures the spread of the trials' annualized Sharpe ratios, then converts it to monthly units for the 6-month lookback. The output is similar to the following:</p>
+
+<pre class="aligned">                    trials  best_annual_Sharpe
+hypothesis
+trend                    6              0.5459
+SPY timing              20              0.9116
+A: quality tilt          1              0.8397
+C: sector reversal       1             -0.0991
+                             expected best from luck (annual)  deflated Sharpe ratio of 6m
+trend lookbacks only, N = 6                            0.1856                       0.8694
+every trial logged, N = 28                             0.4241                       0.6479</pre>
+
+<p>With 28 trials logged, the best that luck alone would produce rises from an annual Sharpe ratio of 0.19 to 0.42, and the 6-month lookback's deflated Sharpe ratio falls from 0.87 to 0.65. The more you search, the higher the bar for whatever you find. That is why the registry must hold every trial, and why the count belongs to the whole project, not to one notebook.</p>
+
+<p>This count mixes unlike strategies, so its spread is wider than a single family's, and the bar it sets is a rough one. The direction is not in doubt: each trial you forget to log makes your best result look better than it is.</p>
+
+<h2 id="exercises">Exercises</h2>
+
+<ol>
+<li>Extend <code>log</code> to save each trial's returns as a CSV file beside the registry, named by a hash of its id. Then rerun Step 2's SPA test from the saved files instead of from memory.</li>
+<li>arch also provides <code>MCS</code>, the model confidence set. Read its documentation and run it on the six trend variants with losses equal to negative returns. Which variants does the set keep?</li>
+<li>Rerun Step 4's PBO with 6 and with 16 blocks. Is the estimate stable?</li>
+<li>Write down, before running it, the result you expect for a lookback of 18 months. Then log and run it. Was your prediction closer than the registry's average?</li>
+</ol>
+
+<h2 id="commit-your-work">Commit your work</h2>
+
+<pre class="aligned" data-lang="bash">git add edgelab tests notebooks research
+git commit -m "Session 12: trial registry, SPA, deflated Sharpe and PBO"</pre>
+
+<h2 id="check-your-understanding">Check your understanding</h2>
+
+<div class="problems">
+<div class="prob">
+<p class="pnum">Question 1</p>
+<p>SPA says some trend variant beats cash, and PBO says choosing the best variant is overfitting. Can both be true?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>Yes. SPA is about the family: at least one variant has an edge. PBO is about selection within the family: the in-sample ranking does not predict the out-of-sample ranking. Together they suggest holding the family's idea without tuning its parameter.</p>
+</div></details>
+</div>
+<div class="prob">
+<p class="pnum">Question 2</p>
+<p>What two numbers from the registry does the deflated Sharpe ratio need, beyond the chosen strategy's own statistics?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>The number of trials, N, and the variance of the trials' Sharpe ratios, V. Both raise the luck benchmark as they grow.</p>
+</div></details>
+</div>
+<div class="prob">
+<p class="pnum">Question 3</p>
+<p>Why was the moving-average sweep significant against cash and not against SPY?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>The rules are long SPY most of the time, so they inherit SPY's premium over cash. That premium is real but is not an edge of the timing rule. Against holding SPY, the timing adds nothing.</p>
+</div></details>
+</div>
+</div>
+
+<h2 id="summary">Summary</h2>
+
+<ul>
+<li>The registry logs every backtest. The trial count and the spread of results feed every later test.</li>
+<li>SPA's p-value of 0.022 says some trend lookback beats cash after the search. StepM names the 2-month and 6-month lookbacks. Against the passive twin, the p-value is 0.939: no lookback beat it.</li>
+<li>The best lookback, 6 months, has a deflated Sharpe ratio of 0.87 against six trials, and 0.65 against all 28 the workshop has logged. Both fall short of 0.95.</li>
+<li>Candidate B's 12-month lookback was fixed in advance, so it needs no deflation. Its probabilistic Sharpe ratio on 2016 to 2025 is 0.69.</li>
+<li>PBO of 0.75 says choosing the best lookback in sample is mostly fitting noise. Candidate B keeps the lookback it was given before the test.</li>
+<li>Against cash, 20 moving-average rules looked significant (p = 0.013). Against holding SPY they were not (p = 0.9965).</li>
+</ul>
+
+<h2 id="next-session">Next session</h2>
+
+<p>In Session 13, you test Candidates A and B on data they were not designed on: 2007 to 2014 for B, and six decades of French data for A. You run walk-forward and combinatorial purged cross-validation, update each candidate's Sharpe ratio with a Bayesian prior, and apply a decision rule written down before any of it runs.</p>
