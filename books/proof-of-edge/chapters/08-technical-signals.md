@@ -172,7 +172,7 @@ date
 
 The sleeve starts in February 2016, because the first year of data is needed to measure 12-month returns. Over 119 months it earned 0.78% a year over cash, with 4.98% volatility: a Sharpe ratio of 0.16. On its own, that is weak, and its t-statistic, 0.16 × √9.9, is about 0.5.
 
-The case for Candidate B is not its standalone return. Its correlation with SPY is 0.06. In SPY's six worst months, it lost far less than SPY, and it gained in two of them, both in 2022, when stocks and bonds fell together. A sleeve with low correlation and small losses in bad months can improve a portfolio's growth even with a low Sharpe ratio. Sessions 16 to 18 measure that properly, and Session 13 tests whether the edge is real.
+The case for Candidate B is not its standalone return. Its correlation with SPY is 0.06. In SPY's six worst months, it lost far less than SPY, and it gained in two of them, both in 2022, when stocks and bonds fell together. A sleeve with low correlation and small losses in bad months can improve a portfolio's growth even with a low Sharpe ratio. Sessions 17 to 19 measure that properly, and Session 13 tests whether the edge is real.
 
 ## Build Candidate C: weekly sector reversal
 
@@ -227,6 +227,32 @@ Candidate C stops here. A strategy that loses before costs gives validation noth
 git add edgelab tests notebooks
 git commit -m "Session 8: filters, variance ratios, Candidates B and C"
 ```
+
+## Check your understanding
+
+1. How far does a 50-day simple moving average lag a straight-line trend?
+
+    <details><summary>Answer</summary>
+
+    (50 − 1) / 2 = 24.5 days.
+
+    </details>
+
+1. Why does `tsmom` shift its weights forward one month before they earn returns?
+
+    <details><summary>Answer</summary>
+
+    So that each position earns only returns after the decision that set it. Without the shift, the backtest would choose positions knowing the month's return.
+
+    </details>
+
+1. Candidate C lost money before costs. Why reject it rather than send it to validation?
+
+    <details><summary>Answer</summary>
+
+    Validation can only confirm or remove an edge, and there is no edge to confirm. Costs would make the result worse.
+
+    </details>
 
 ## Summary
 

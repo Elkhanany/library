@@ -37,11 +37,11 @@ The workflow below comes from talks by practitioners, collected for this worksho
 
 1. **Start from a question.** In Jane Street's 2025 talk on machine learning and markets, the process has four stages: exploration, data collection, modeling and productionization. It starts from a concrete question about the data, not from a model.
 2. **Clean the data first, point in time.** The same talk describes fixing stock splits and ticker changes, building universes as they existed on each date, and cleaning a small sample by hand before scaling up. Session 10 is about this.
-3. **Fit the simplest model first.** Start with linear regression and add complexity only as the features justify it. Sessions 3 and 25 follow that order.
+3. **Fit the simplest model first.** Start with linear regression and add complexity only as the features justify it. Sessions 3 and 27 follow that order.
 4. **Count every trial.** Campbell Harvey argues that a new factor needs a t-statistic of about 3, not 2, because of how many tests the field has run. Marcos López de Prado argues for deflating a Sharpe ratio by the number of trials and for purging overlapping data from cross-validation. Sessions 4, 12 and 13 put both into code.
-5. **Turn forecasts into positions.** In the Jane Street talk, a model that makes predictions is "halfway done" until those predictions become trades. Session 15 builds that step.
-6. **Size, combine and control risk.** Sessions 16 to 19.
-7. **Review, then go live, then monitor.** A summary of a 2021 interview with Russell Korgaonkar, chief investment officer of Man AHL, describes peer review as challenge rather than compliance. It also describes judging research by its live results. Sessions 29 and 30 run that process on the workshop's own candidates.
+5. **Turn forecasts into positions.** In the Jane Street talk, a model that makes predictions is "halfway done" until those predictions become trades. Session 16 builds that step.
+6. **Size, combine and control risk.** Sessions 17 to 20.
+7. **Review, then go live, then monitor.** A summary of a 2021 interview with Russell Korgaonkar, chief investment officer of Man AHL, describes peer review as challenge rather than compliance. It also describes judging research by its live results. Sessions 31 to 33 run that process on the workshop's own candidates.
 
 Two points recur in almost every source. Overfitting and the number of trials are the main way strategies fail. And data work, not modeling, takes most of the time.
 
@@ -117,10 +117,10 @@ Install the libraries in a virtual environment, a folder that holds this project
 1. Install the project and its development tools:
 
     ```bash
-    pip install -e ".[dev]"
+    pip install -e ".[dev]" -c constraints.txt
     ```
 
-    This installs pandas, NumPy, SciPy, statsmodels, arch, yfinance, pandas-datareader, Matplotlib, pytest, JupyterLab and Jupytext. The `-e` flag installs `edgelab` in editable mode, so your changes take effect without reinstalling.
+    The `-c constraints.txt` option installs the exact versions every quoted output in this workshop was produced with. This installs pandas, NumPy, SciPy, statsmodels, arch, yfinance, pandas-datareader, Matplotlib, pytest, JupyterLab and Jupytext. The `-e` flag installs `edgelab` in editable mode, so your changes take effect without reinstalling.
 
 1. Check that the main libraries import:
 
@@ -168,7 +168,7 @@ jupyter lab
 
 ## Start a research journal
 
-Research teams keep a record of every question, test and decision, including the ones that failed. The record is what lets you count your trials honestly in Session 12, and what lets someone else review your work in Session 29.
+Research teams keep a record of every question, test and decision, including the ones that failed. The record is what lets you count your trials honestly in Session 12, and what lets someone else review your work in Session 31.
 
 1. Create a folder named `research` and a file in it named `journal.md`.
 1. Add the first entry:
@@ -206,6 +206,32 @@ Each talk was found on YouTube and its address confirmed. The note says how its 
 | Patrick Boyle | [What is a Quant Trader?](https://www.youtube.com/watch?v=EBZVtDZw9ug) | A third-party summary of the transcript |
 
 The workshop plan lists the full set of 21 talks and the session each one supports.
+
+## Check your understanding
+
+1. Why does the workshop keep logic in `edgelab` and keep notebooks thin?
+
+    <details><summary>Answer</summary>
+
+    Notebook cells can run in any order and leave a state nobody can reproduce. Code in a module can be tested, and the tests run the same way every time.
+
+    </details>
+
+1. Every test fails when you first run `pytest`. What does that tell you?
+
+    <details><summary>Answer</summary>
+
+    That the modules the tests describe do not exist yet. The tests are the specification. Each session makes its own test file pass.
+
+    </details>
+
+1. Why write down what you expect before you run a test?
+
+    <details><summary>Answer</summary>
+
+    So that you can compare your expectation with the result, and learn how optimistic your guesses are. It also stops you from explaining the result after the fact as if you had expected it.
+
+    </details>
 
 ## Summary
 

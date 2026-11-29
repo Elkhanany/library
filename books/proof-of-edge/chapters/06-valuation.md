@@ -194,6 +194,32 @@ git add edgelab tests notebooks
 git commit -m "Session 6: discounting, two-stage DCF and the growth a price implies"
 ```
 
+## Check your understanding
+
+1. In a two-stage model whose two growth rates are equal, what must the value equal?
+
+    <details><summary>Answer</summary>
+
+    The Gordon value of that single stream: CF₀(1 + g) / (r − g). That is the module's known-answer test.
+
+    </details>
+
+1. Why run a discounted cash flow model backward?
+
+    <details><summary>Answer</summary>
+
+    Forward, it turns assumptions you chose into a value. Backward, it turns the market's price into the growth that price requires, which you can judge.
+
+    </details>
+
+1. 82.3% of the value came after year 10. What does that tell you?
+
+    <details><summary>Answer</summary>
+
+    That the valuation rests mostly on the terminal growth rate and the discount rate, not on the ten-year forecast.
+
+    </details>
+
 ## Summary
 
 - A value is a present value. The Gordon model is the constant-growth case, and the two-stage model's known answer.

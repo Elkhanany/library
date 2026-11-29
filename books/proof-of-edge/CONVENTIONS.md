@@ -27,8 +27,12 @@ The Google developer documentation style guide is the base layer. The library's 
 6. What the result means for the account.
 7. **Exercises**, each changing one assumption.
 8. **Commit your work**, with the Git command.
-9. **Summary**, as a list of findings with their numbers.
-10. **Next session**.
+9. **Check your understanding**: three questions, each with its answer inside a `<details>` element so it stays hidden until opened.
+10. **Summary**, as a list of findings with their numbers.
+11. **Module checkpoint**, in the last session of a module only.
+12. **Next session**.
+
+The first session of each module opens with a short section stating the module's goal and what you can do by its end, matching `PLAN.md`. Where a prediction teaches, a step asks for one in the journal before the run.
 
 ## Code
 
@@ -41,4 +45,5 @@ The Google developer documentation style guide is the base layer. The library's 
 - **Quote only real output.** Every output block in a guide comes from running the notebook. Rerun after any change, and update the guide if a number moves.
 - **When a test finds a bug, keep the story.** Session 2's block-length guard, Session 3's date conversion and Session 8's excess-return fix all came from failures, and the guides say so.
 - **Name the file before every module listing.** The sentence before a listing says which file it goes in, such as "Add the function to `edgelab/signals.py`:". `tools/checkguides.py` builds a participant's project from those sentences.
+- **Pin versions and freeze public data.** `lab/constraints.txt` records the versions every output was produced with; `lab/snapshots/` holds public data that changes over time, with its source and licence.
 - **Respect the date of every input.** A valuation or backtest on a date uses only data public by that date. Session 6 values Lilly on the 10-K's filing date with a beta estimated from earlier returns.

@@ -1,5 +1,16 @@
 # Session 1: Open the account
 
+## Module I: what you already own
+
+Module I measures the $100,000 SPY position exactly: what it earned, what it risked, and how sure any estimate of it can be. By the end of the module, Sessions 1 to 4, you can:
+
+- build a ledger that reconciles to a library's adjusted prices within a stated tolerance;
+- explain the difference between arithmetic and compound returns, and compute the volatility drag;
+- fit a factor regression with Newey–West errors, and say what its alpha is relative to;
+- compute a Sharpe ratio's standard error, and the years needed to prove an alpha.
+
+The module closes with a checkpoint project at the end of Session 4.
+
 In this session, you open the workshop's running account: $100,000 in the SPDR S&P 500 ETF Trust (SPY), bought at the close on January 2, 2015. You build the ledger that records every deposit, trade and dividend. You compute the account's returns from that ledger. Then you check your numbers against the adjusted prices that Yahoo Finance publishes.
 
 Every later session compares a candidate strategy with this account. If the account's numbers are wrong, every comparison after it is wrong too.
@@ -169,7 +180,7 @@ class Ledger:
 
 The `exposures` method reports four numbers for each line. The last section of this session explains them.
 
-The `buy` method raises an error instead of letting cash go negative. A ledger that silently borrows produces returns from money you never had. Session 18 adds borrowing on purpose, with its cost.
+The `buy` method raises an error instead of letting cash go negative. A ledger that silently borrows produces returns from money you never had. Session 20 adds borrowing on purpose, with its cost.
 
 Next, add a function to `edgelab/ledger.py` that runs an account through a price history. On the first day it deposits and buys at the close. On each ex-dividend date it credits the dividend and buys more shares with the cash. With `fractional=False` it buys whole shares only, as most brokers do for ETF purchases, and the remainder stays as cash.
 
@@ -340,7 +351,7 @@ The definitions behind them:
 - **Compound annual growth rate (CAGR)** is the constant yearly rate that turns the first value into the last over the same calendar time.
 - **Time-weighted return** chains each day's growth and removes the effect of deposits and withdrawals. A deposit made at the close of day t is subtracted before that day's growth is computed. It measures the strategy.
 - **Money-weighted return** is the internal rate of return of your own cash flows. It solves V_final = Σ F_i (1 + r)^(years from F_i to the end). It measures what you earned, including when you chose to add money.
-- **Annualized volatility** multiplies the daily standard deviation by √252. That scaling assumes one day's return tells you nothing about the next. Session 15 tests the assumption.
+- **Annualized volatility** multiplies the daily standard deviation by √252. That scaling assumes one day's return tells you nothing about the next. Session 17 tests the assumption.
 - **Drawdown** is the fall from the highest value reached so far. The maximum drawdown is the worst of them.
 
 To summarize the account, run Step 4. The output is similar to the following:
@@ -378,7 +389,7 @@ SPY, 585 shares 398,923.1900 398,923.1900      0.0000 398,923.1900
 cash                525.5895       0.0000      0.0000       0.0000
 ```
 
-For shares bought with cash, the capital used, the notional value and the market exposure are the same number, and no collateral is posted. They come apart in Session 22, when the account writes a put option against these shares. The option uses no capital, adds notional exposure, requires collateral, and adds market exposure that grows as the market falls. Keeping four columns from the first day means that overlay has somewhere honest to go.
+For shares bought with cash, the capital used, the notional value and the market exposure are the same number, and no collateral is posted. They come apart in Session 23, when the account writes a put option against these shares. The option uses no capital, adds notional exposure, requires collateral, and adds market exposure that grows as the market falls. Keeping four columns from the first day means that overlay has somewhere honest to go.
 
 ## Exercise: add $20,000 at the March 2020 low
 
@@ -412,6 +423,32 @@ A research project is a history of decisions. Version control is how quant teams
 git add edgelab tests notebooks
 git commit -m "Session 1: ledger, returns and the known-answer check"
 ```
+
+## Check your understanding
+
+1. Your fractional-share ledger and Yahoo's adjusted close differ by 0.34 percentage points over 11 years. Is that a bug?
+
+    <details><summary>Answer</summary>
+
+    No. On an ex-dividend date the ledger's return is (C_ex + D) / C_prev and Yahoo's adjustment implies C_ex / (C_prev − D). The two agree when the price falls by exactly the dividend, and the gap is inside the tolerance set in advance.
+
+    </details>
+
+1. You add money just before a strong rally. Which return rises: time-weighted or money-weighted?
+
+    <details><summary>Answer</summary>
+
+    The money-weighted return. The time-weighted return removes the effect of deposits, so it measures the strategy, not the timing of your money.
+
+    </details>
+
+1. Why does the ledger refuse to buy with cash it does not have?
+
+    <details><summary>Answer</summary>
+
+    A ledger that borrows silently produces returns from money you never had. Borrowing must be explicit, with its cost, which Session 20 adds.
+
+    </details>
 
 ## Summary
 

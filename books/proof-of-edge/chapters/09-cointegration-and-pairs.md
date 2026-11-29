@@ -71,7 +71,7 @@ def adf_pvalue(series):
 
 The **half-life** comes from regressing each day's change in the spread on the previous day's level: Δs_t = a + b·s_(t−1) + e. If b is negative, the spread is pulled back toward its mean, and a deviation halves in −ln 2 / ln(1 + b) days. If b is zero or positive, nothing pulls it back, and the function returns infinity.
 
-Next, the Kalman filter. A fixed hedge ratio assumes the relation never changes. A **Kalman filter** treats the hedge ratio and intercept as hidden states that drift a little each day. It updates its estimate of them as each new pair of prices arrives. It uses only past data at every step, so it is safe to trade on. Add it to `edgelab/pairs.py`:
+Next, the Kalman filter. This part is an optional deep dive: the verdict on Candidate D does not depend on it. A fixed hedge ratio assumes the relation never changes. A **Kalman filter** treats the hedge ratio and intercept as hidden states that drift a little each day. It updates its estimate of them as each new pair of prices arrives. It uses only past data at every step, so it is safe to trade on. Add it to `edgelab/pairs.py`:
 
 ```python
 def kalman_hedge_ratio(y, x, delta=1e-5):
@@ -189,12 +189,49 @@ git add edgelab tests notebooks research
 git commit -m "Session 9: cointegration tests; Candidate D rejected"
 ```
 
+## Check your understanding
+
+1. Lilly's and Novo Nordisk's log prices have a correlation of 0.94, but they are not cointegrated. How?
+
+    <details><summary>Answer</summary>
+
+    Both trended upward, so their levels moved together, which is spurious correlation. Cointegration needs a stationary spread, and their spread drifted.
+
+    </details>
+
+1. What does a half-life of 2,209 trading days mean to a pairs trader?
+
+    <details><summary>Answer</summary>
+
+    A gap would take nearly nine years to halve. There is no reversion on any horizon a trade could wait for.
+
+    </details>
+
+1. Can a Kalman filter make a pairs trade work on a pair that is not cointegrated?
+
+    <details><summary>Answer</summary>
+
+    No. It can track a relation that changes slowly. It cannot create a relation that is not there.
+
+    </details>
+
 ## Summary
 
 - Correlation of prices is not cointegration. Lilly and Novo Nordisk's log prices had a correlation of 0.94, and their daily returns 0.41.
 - No test found cointegration: Engle–Granger p-values of 0.98, 0.94 and 0.99, and a Johansen trace of 3.07 against a critical value of 15.49.
 - The spread's half-life was 2,209 trading days, and the hedge ratio drifted from 1.04 to 1.38.
 - Candidate D is rejected at its premise. Module II ends with Candidates A and B going to validation, and C and D rejected.
+
+## Module II checkpoint
+
+Write one new hypothesis of your own, in the form Module II uses:
+
+- the hypothesis, in one sentence;
+- the data that tests it, and whether that data was public on each date it is used;
+- the benchmark it must beat;
+- the result that would reject it.
+
+Commit it to your journal before you test anything. Module III tests it with the same tools it applies to the workshop's candidates.
 
 ## Next session
 

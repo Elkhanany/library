@@ -81,7 +81,7 @@ A daily-reset leveraged fund multiplies each day's return by L. Its mean rises b
 
 g_L ≈ L·μ − L²·σ²/2
 
-At 2× leverage the mean doubles and the drag quadruples. At 3×, the mean triples and the drag rises ninefold. The growth rate peaks at L = μ/σ² and then falls. Session 18 shows that this peak is the Kelly leverage, and why you should stay well below it.
+At 2× leverage the mean doubles and the drag quadruples. At 3×, the mean triples and the drag rises ninefold. The growth rate peaks at L = μ/σ² and then falls. Session 20 shows that this peak is the Kelly leverage, and why you should stay well below it.
 
 Write `edgelab/simulate.py` and start it with the leverage function:
 
@@ -234,6 +234,32 @@ The last point is the one practitioners repeat most often. A simulation answers 
 git add edgelab tests notebooks
 git commit -m "Session 2: growth decomposition, leverage and simulated paths"
 ```
+
+## Check your understanding
+
+1. A position's annualized mean return is 14.22% and its volatility 17.79%. About what does it compound at?
+
+    <details><summary>Answer</summary>
+
+    μ − σ²/2 = 0.1422 − 0.1779²/2 = 0.1422 − 0.0158 = 12.64% a year in log terms.
+
+    </details>
+
+1. A fund triples its daily exposure. By how much does its volatility drag grow?
+
+    <details><summary>Answer</summary>
+
+    By L² = 9 times, while its mean return only triples.
+
+    </details>
+
+1. Why can a bootstrap of 2015 to 2025 not forecast the next decade?
+
+    <details><summary>Answer</summary>
+
+    Every path it draws is built from that decade's days, so every path inherits that decade's average. It shows how luck spreads around the sample, not a different future.
+
+    </details>
 
 ## Summary
 

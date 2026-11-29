@@ -1,5 +1,17 @@
 # Session 5: Read a business through its filings
 
+## Module II: where hypotheses come from
+
+Module II turns ideas from accounts, prices and relationships between assets into stated, testable candidates. By the end of the module, Sessions 5 to 9, you can:
+
+- read a company's statements from SEC filings and check that they tie together;
+- value a company on its filing date, and solve for the growth its price requires;
+- test a fundamental factor on survivorship-free sorted portfolios;
+- test technical signals as statistical features, with no look-ahead;
+- test two prices for cointegration before trading their spread.
+
+The module closes with a checkpoint project at the end of Session 9.
+
 In this session, you read Eli Lilly's annual report the way a quant does: as structured data, pulled from the SEC with edgartools. You check that the statements tie together, using the accounting identities as known-answer tests. Then you follow revenue down to free cash flow, and from there to dividends and buybacks.
 
 Module II starts here. Module I measured what the account already owns. Module II asks where new hypotheses come from, starting with the business behind a price.
@@ -265,6 +277,32 @@ A screen that ranks stocks by dividend yield or buybacks would have scored Lilly
 git add edgelab tests notebooks
 git commit -m "Session 5: statements from SEC filings, identity checks and free cash flow"
 ```
+
+## Check your understanding
+
+1. Why does a backtest use a 10-K's filing date rather than the end of its fiscal year?
+
+    <details><summary>Answer</summary>
+
+    The numbers become public on the filing date. Using them earlier uses information nobody outside the company had.
+
+    </details>
+
+1. In 2024, Lilly's net income was $10.59 billion and its operating cash flow $8.82 billion. Give one reason operating cash flow can be lower.
+
+    <details><summary>Answer</summary>
+
+    Growing working capital: Lilly's receivables and inventories grew, which ties up cash that net income counts as earned.
+
+    </details>
+
+1. The balance check returns a gap of zero. What does that verify?
+
+    <details><summary>Answer</summary>
+
+    That your reader took the right rows and columns. The company's own statements balance by construction, so a nonzero gap would be a bug in your code.
+
+    </details>
 
 ## Summary
 

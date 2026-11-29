@@ -91,7 +91,7 @@ class Ledger:
         """The four numbers the workshop keeps apart, one row per line.
 
         For shares, capital used, notional and market exposure are all the
-        market value, and no collateral is posted. Options, added in Session 22,
+        market value, and no collateral is posted. Options, added in Session 23,
         are where the four numbers come apart.
         """
         rows = []

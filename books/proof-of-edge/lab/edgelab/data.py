@@ -102,3 +102,50 @@ def load_factors(start: str = START, end: str = END, momentum: bool = True,
     factors.index = pd.DatetimeIndex(idx, name="date")
     factors.to_csv(path)
     return factors
+
+
+def _yahoo(symbol: str) -> str:
+    """Yahoo writes share classes with a dash: BRK.B becomes BRK-B."""
+    return symbol.replace(".", "-")
+
+
+def load_many(tickers, start: str = START, end: str = END,
+              refresh: bool = False) -> tuple[dict, list]:
+    """Prices for many tickers at once, cached one file per ticker.
+
+    Returns a dict of ticker to the same frame `load_prices` returns, and a
+    list of tickers Yahoo has no data for. Missing tickers are themselves a
+    finding: Session 10 counts them.
+    """
+    tickers = [_yahoo(t) for t in tickers]
+    out, missing = {}, []
+    todo = [t for t in tickers if refresh or not (cache_dir() / f"{t}_{start}_{end}.csv").exists()]
+    if todo:
+        import yfinance as yf
+
+        raw = yf.download(todo, start=start, end=_inclusive_end(end), auto_adjust=False,
+                          actions=True, group_by="ticker", threads=True, progress=False)
+        for t in todo:
+            try:
+                frame = raw[t].dropna(how="all")
+            except KeyError:
+                frame = pd.DataFrame()
+            if frame.empty or frame["Close"].dropna().empty:
+                continue
+            frame = frame.rename(columns={
+                "Open": "open", "High": "high", "Low": "low", "Close": "close",
+                "Adj Close": "adj_close", "Dividends": "dividends", "Volume": "volume",
+            })
+            for col in PRICE_COLUMNS:
+                if col not in frame:
+                    frame[col] = 0.0
+            frame = frame[PRICE_COLUMNS]
+            frame.index = pd.DatetimeIndex(pd.to_datetime(frame.index).tz_localize(None).normalize(), name="date")
+            frame.to_csv(cache_dir() / f"{t}_{start}_{end}.csv")
+    for t in tickers:
+        path = cache_dir() / f"{t}_{start}_{end}.csv"
+        if path.exists():
+            out[t] = pd.read_csv(path, index_col="date", parse_dates=True)
+        else:
+            missing.append(t)
+    return out, missing

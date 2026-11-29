@@ -202,7 +202,7 @@ LLY {'systematic': 0.1661, 'idiosyncratic': 0.8339, 'residual_vol_daily': 0.0168
 XBI {'systematic': 0.437, 'idiosyncratic': 0.563, 'residual_vol_daily': 0.0156}
 ```
 
-The market explains 99% of SPY's daily variance, 44% of the biotech ETF XBI's, and 17% of Lilly's. For a single stock, most of the risk is the company's own. Diversification removes that part, as Session 16 shows, which is why markets do not pay a premium for bearing it.
+The market explains 99% of SPY's daily variance, 44% of the biotech ETF XBI's, and 17% of Lilly's. For a single stock, most of the risk is the company's own. Diversification removes that part, as Session 18 shows, which is why markets do not pay a premium for bearing it.
 
 ## Watch a linear model mismeasure a short put
 
@@ -260,6 +260,32 @@ That is the variance risk premium you already harvest, measured: pay for bearing
 git add edgelab tests notebooks
 git commit -m "Session 3: factor regressions, Newey-West errors and Treynor-Mazuy"
 ```
+
+## Check your understanding
+
+1. SPY's beta to the French market factor is 0.964, with an R-squared of 0.99. Why is it not exactly 1?
+
+    <details><summary>Answer</summary>
+
+    The French market factor holds every US-listed stock in CRSP, including small companies, and SPY holds only the 500 large ones. The beta reports a real difference between two portfolios.
+
+    </details>
+
+1. Adding five factors barely changed Lilly's alpha. What does that tell you, and what does it not?
+
+    <details><summary>Answer</summary>
+
+    It says Lilly's run was not mostly a factor tilt. It does not show that the alpha was skill, or that it continues: the interval is wide, and Lilly was chosen after its decade was known.
+
+    </details>
+
+1. How can a put-selling index show no CAPM alpha and still earn a premium?
+
+    <details><summary>Answer</summary>
+
+    A straight-line model blends the premium and the negative curvature of a short put into one alpha. The Treynor–Mazuy model separates them: a premium of 3.80% a year and a curvature coefficient of −1.74.
+
+    </details>
 
 ## Summary
 

@@ -207,6 +207,32 @@ git add edgelab tests notebooks
 git commit -m "Session 7: sorted portfolios, factor regressions and Candidate A"
 ```
 
+## Check your understanding
+
+1. Why test Candidate A on the French library's portfolios instead of stocks from yfinance?
+
+    <details><summary>Answer</summary>
+
+    yfinance has neither delisted companies nor the dates when accounts became public. The French portfolios are built from CRSP, which includes delisted stocks, using accounts that had been public for months.
+
+    </details>
+
+1. The profitability spread has a CAPM alpha of 5.32% and a five-factor alpha of 0.38%. Which is right?
+
+    <details><summary>Answer</summary>
+
+    Both, relative to their models. Alpha is defined by the factors in the model, and the five-factor model includes RMW, a factor built from the same idea.
+
+    </details>
+
+1. What does a mean daily information coefficient of 0.085 measure?
+
+    <details><summary>Answer</summary>
+
+    The average rank correlation between a signal and the next day's returns across assets. It is modest for one day, and can add up across many assets and days.
+
+    </details>
+
 ## Summary
 
 - Testing a selection rule needs every company, the accounts as known at the time, and many companies. The French library's sorted portfolios meet all three.

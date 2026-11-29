@@ -2,7 +2,7 @@
 
 A hands-on workshop in quantitative trading. Participants build a small research toolkit in Python, on the standard open-source libraries, and use it to decide what a real $100,000 portfolio should hold. Every result is tested, and every decision is written down.
 
-The workshop is in draft. Sessions 0 to 9 (Modules 0 to II) are written and their code runs. `PLAN.md` specifies all 31 sessions.
+The workshop is in draft. Sessions 0 to 14 (Modules 0 to III) are written and their code runs. `PLAN.md` specifies all 34 sessions, the objectives and checkpoint of each module, and what participants build by the end: a tested package, a Portfolio Decision Dossier and a paper-trading record.
 
 ## What is here
 
@@ -13,6 +13,9 @@ chapters/        the session guides, one markdown file per session
 tools/           checkguides.py: checks the guides against the code and its output
 lab/             the reference code participants build
   pyproject.toml   the edgelab package and its dependencies
+  constraints.txt  the exact library versions every quoted output was produced with
+  snapshots/       frozen public data, so results match the guides
+  audit_case/      the flawed strategy audited in Session 14
   edgelab/         the reference modules, one or more per session
   tests/           the specification: known-answer tests, no network needed
   notebooks/       one notebook per session, as Python files with # %% cells
@@ -34,7 +37,7 @@ From `books/proof-of-edge/lab`:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev]" -c constraints.txt
 pytest
 python notebooks/s01_open_the_account.py
 ```
@@ -51,8 +54,8 @@ Every output quoted in a session guide comes from running its notebook on the fi
 EDGAR_IDENTITY="Your Name you@example.com" python books/proof-of-edge/tools/checkguides.py
 ```
 
-- **Outputs.** Every line of every output block in a guide appears in a fresh run of its notebook. For Sessions 1 to 9, that is 278 lines.
-- **Listings.** A project built only from the code listings in the guides, as a participant builds it, passes all 40 tests and runs all nine notebooks.
+- **Outputs.** Every line of every output block in a guide appears in a fresh run of its notebook. For Sessions 1 to 14, that is 386 lines.
+- **Listings.** A project built only from the code listings in the guides, as a participant builds it, passes all 60 tests and runs all 14 notebooks.
 
 The listings check depends on one writing rule: the sentence before each module listing names the file it belongs in, for example `edgelab/signals.py`.
 

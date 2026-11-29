@@ -218,6 +218,32 @@ git add edgelab tests notebooks
 git commit -m "Session 4: expected value, Sharpe uncertainty and the cost of searching"
 ```
 
+## Check your understanding
+
+1. An iron condor wins 90% of its trades, making 1 unit and losing 9.5. Does it have an edge?
+
+    <details><summary>Answer</summary>
+
+    No. Its expected value is 0.9 × 1 − 0.1 × 9.5 = −0.05 a trade, and it needs a win rate of 90.48% to break even.
+
+    </details>
+
+1. A strategy's annual Sharpe ratio is 0.5. How many years of data does it need for a t-statistic of 2?
+
+    <details><summary>Answer</summary>
+
+    t = Sharpe × √years, so years = (2 / 0.5)² = 16.
+
+    </details>
+
+1. Lilly's alpha would be proven in 7 years as a single test, and the sample has 11. Why is that not enough?
+
+    <details><summary>Answer</summary>
+
+    Lilly was chosen after its decade was known, from thousands of possible stocks. The honest number of tests is far more than one. Even as the best of 20, it would need 16.6 years.
+
+    </details>
+
 ## Summary
 
 - A win rate means nothing without the payoff ratio and the cost. A 90% iron condor with a 9.5-to-1 loss ratio loses money.
@@ -225,6 +251,16 @@ git commit -m "Session 4: expected value, Sharpe uncertainty and the cost of sea
 - A Sharpe ratio's t-statistic is the annual Sharpe ratio times √years.
 - Lilly's alpha would need 7 years of data as a single test and 16.6 years as the best of 20. Chosen in hindsight, the true number of tests is unknown.
 - The best of 200 strategies with no edge showed a Sharpe ratio of 1.25 over 5 years.
+
+## Module I checkpoint
+
+Run the whole of Module I on QQQ, the Nasdaq-100 ETF, instead of SPY: the ledger, the growth decomposition, the factor regressions and the Sharpe ratio's uncertainty. Then answer, in your journal:
+
+- Which numbers differ from SPY's, and why?
+- Is QQQ's alpha against the five-factor model distinguishable from zero?
+- How many years would QQQ's alpha need to be proven, as one test and as the best of 20?
+
+Commit the notebook and the journal entry. If you are working with a partner, swap entries and check each other's explanations against the numbers.
 
 ## Next session
 

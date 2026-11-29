@@ -12,6 +12,11 @@ Session 6: valuation
 Session 7: factor_research
 Session 8: signals
 Session 9: pairs
+Session 10: pit (and data.load_many)
+Session 11: costs
+Session 12: registry
+Session 13: validation
+Session 14: audit
 """
 
 __version__ = "0.1.0"
