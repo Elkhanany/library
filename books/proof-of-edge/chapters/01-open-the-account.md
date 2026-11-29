@@ -39,9 +39,9 @@ The ledger is also where later sessions add short options, margin and collateral
 
 ## Load prices and dividends
 
-Yahoo Finance reports two prices for each day. The `close` is the price you could have traded at. The `adj_close` is a series that Yahoo adjusts backward for every dividend and split, so that its percentage changes include the dividends. Dividends themselves appear on their ex-dividend date: the first day a buyer of the shares no longer receives that payment.
+Yahoo Finance reports two prices for each day. The `close` is the closing price, adjusted for splits but not for dividends. SPY did not split in this window, so its `close` is the price you could have traded at. For a stock that split, such as NVIDIA, the `close` before the split is not the price on the screen that day. Session 10 rebuilds those printed prices. The `adj_close` is a series that Yahoo adjusts backward for every dividend and split, so that its percentage changes include the dividends. Dividends themselves appear on their ex-dividend date: the first day a buyer of the shares no longer receives that payment.
 
-Write `edgelab/data.py`. The function downloads once, saves a CSV file, and reads that file on every later run. A cache matters for two reasons: the workshop runs offline after the first download, and your numbers stay the same even if Yahoo revises its history.
+Write `edgelab/data.py`. The function downloads once, saves a CSV file, and reads that file on every later run. A cache matters for two reasons. The workshop runs offline after the first download. Your numbers also stay the same if Yahoo revises its history. `cache_dir` finds the project's `data/cache` folder from the location of `data.py` itself. A notebook that runs from `notebooks/` therefore reads the same cache as one that runs from the project folder, instead of downloading a second copy.
 
 ```python
 import os
@@ -55,7 +55,9 @@ PRICE_COLUMNS = ["open", "high", "low", "close", "adj_close", "dividends", "volu
 
 
 def cache_dir() -> Path:
-    path = Path(os.environ.get("EDGELAB_CACHE", "data/cache"))
+    # The project's data/cache folder, wherever a notebook runs from.
+    default = Path(__file__).resolve().parents[1] / "data" / "cache"
+    path = Path(os.environ.get("EDGELAB_CACHE", default))
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -105,7 +107,9 @@ Trading days: 2766
 Dividends paid: 44
 ```
 
-The adjusted close is about 18% below the close on the first day. That gap is 11 years of dividends, folded back into the old prices.
+The adjusted close is about 18% below the close on the first day. That gap is every dividend paid between that day and the day of the download, folded back into the old prices. It even includes dividends paid after 2025: this workshop's cache was downloaded in November 2026, and on December 31, 2025, its adjusted close is 0.8% below the close.
+
+Yahoo adjusts the whole history again after every new dividend. So the level of `adj_close` depends on the day you download it, while its percentage changes do not, apart from rounding. Two downloads made on different days therefore do not splice: joining them leaves a false jump where they meet. The cache freezes one download for that reason.
 
 ## Write the ledger
 
@@ -188,6 +192,9 @@ Next, add a function to `edgelab/ledger.py` that runs an account through a price
 def buy_and_hold(prices, ticker, deposit=100_000.0, reinvest=True,
                  fractional=False, fee=0.0, deposits=None):
     extra = {pd.Timestamp(d): a for d, a in (deposits or {}).items()}
+    missing = [d.date() for d in extra if d not in prices.index]
+    if missing:
+        raise ValueError(f"No prices on {missing}: a deposit must fall on a trading day.")
     ledger = Ledger()
     rows = []
     for i, (date, row) in enumerate(prices.iterrows()):
@@ -218,6 +225,10 @@ def _invest(ledger, date, ticker, price, fractional, fee):
 ```
 
 The `deposits` argument adds money on later dates. You use it in the exercise at the end of this session.
+
+The check at the top of the function came from a review, not from the first draft. The first version skipped any deposit dated on a day with no prices, such as a Sunday: the money vanished, and no error was raised. Now such a date raises an error, and `test_deposit_must_fall_on_a_trading_day` keeps it that way.
+
+The function makes two simplifications, and both are conventions you should know. It credits each dividend on the ex-dividend date and reinvests it at that day's close. SPY actually pays about six weeks later, so a real account holds a little less stock for those weeks. It also ignores tax. In a taxable account, each dividend is taxed in the year it is paid, which a later exercise measures. Every return in this workshop is before tax, with dividends on the ex-date: the same convention as Yahoo's adjusted close.
 
 To test the ledger, run:
 
@@ -389,9 +400,9 @@ SPY, 585 shares 398,923.1900 398,923.1900      0.0000 398,923.1900
 cash                525.5895       0.0000      0.0000       0.0000
 ```
 
-For shares bought with cash, the capital used, the notional value and the market exposure are the same number, and no collateral is posted. They come apart in Session 23, when the account writes a put option against these shares. The option uses no capital, adds notional exposure, requires collateral, and adds market exposure that grows as the market falls. Keeping four columns from the first day means that overlay has somewhere honest to go.
+For shares bought with cash, the capital used, the notional value and the market exposure are the same number, and no collateral is posted. They come apart in Session 23, when the account sells put options on the S&P 500. A short put brings in a premium instead of spending cash. It adds notional exposure equal to the strike times the contract size. It requires collateral: the whole strike for a cash-secured put, or a fraction of it on margin. It also adds market exposure that grows as the market falls. Keeping four columns from the first day means that overlay has somewhere honest to go.
 
-## Exercise: add $20,000 at the March 2020 low
+## Worked exercise: add $20,000 at the March 2020 low
 
 Suppose you had added $20,000 at the close on March 23, 2020, the day of the worst drawdown. Before you run it, predict which of the two returns changes, and in which direction.
 
@@ -415,12 +426,18 @@ The time-weighted return barely moves: 299.75% against 299.45%. The small differ
 
 So the two measures answer different questions. To compare strategies, report the time-weighted return: it does not reward the timing of deposits. To tell an investor what they earned, report the money-weighted return.
 
+## Exercises
+
+1. Measure the dividend tax. Before you run it, write in your journal how many percentage points of growth a 15% tax on dividends will cost over 11 years. Then run the account on `spy.assign(dividends=spy["dividends"] * 0.85)`, which reinvests only what is left after tax, and compare its total return with the untaxed account's.
+2. Try `deposits={"2020-03-22": 20_000}`, a Sunday. Read the error, then move the deposit to the next trading day.
+3. Run the account on QQQ instead of SPY. Does the known-answer check against Yahoo's adjusted close still pass your tolerance?
+
 ## Commit your work
 
 A research project is a history of decisions. Version control is how quant teams keep that history. To save this session's work, run:
 
 ```bash
-git add edgelab tests notebooks
+git add edgelab tests notebooks research
 git commit -m "Session 1: ledger, returns and the known-answer check"
 ```
 

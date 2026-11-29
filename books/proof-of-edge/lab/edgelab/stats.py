@@ -81,6 +81,13 @@ def bonferroni_z(n_tests: int, level: float = 0.05) -> float:
     return float(st.norm.ppf(1 - level / (2 * n_tests)))
 
 
-def years_to_prove(alpha: float, tracking_error: float, z: float = 1.96) -> float:
-    """Years of data before an alpha's confidence interval clears zero: (z * TE / alpha)^2."""
-    return (z * tracking_error / alpha) ** 2
+def years_to_prove(alpha: float, tracking_error: float, z: float = 1.96,
+                   power: float = 0.5) -> float:
+    """Years of data before a true alpha clears the bar z with probability `power`.
+
+    T = ((z + z_power) * TE / alpha)^2, where z_power is the normal quantile of
+    `power`. At the default power of 0.5, z_power is 0: T is the point where
+    the expected t-statistic just reaches z, so half of all samples of that
+    length would still miss it. Use power=0.8 for the usual design standard.
+    """
+    return ((z + st.norm.ppf(power)) * tracking_error / alpha) ** 2

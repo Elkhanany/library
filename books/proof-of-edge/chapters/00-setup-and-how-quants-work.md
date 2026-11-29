@@ -47,9 +47,9 @@ Two points recur in almost every source. Overfitting and the number of trials ar
 
 ## Install the tools
 
-1. Install Python 3.11 or later from [python.org](https://www.python.org/downloads/). On Windows, select **Add python.exe to PATH** during installation.
+1. Install Python 3.13 from [python.org](https://www.python.org/downloads/). Do not take the newest version by default: the workshop's pinned libraries install on Python 3.12, 3.13 and 3.14, and vectorbt has no build for 3.15 yet. On Windows, select **Add python.exe to PATH** during installation.
 1. Install Git from [git-scm.com](https://git-scm.com/downloads).
-1. Install [Visual Studio Code](https://code.visualstudio.com/) and its **Python** extension, published by Microsoft.
+1. Install [Visual Studio Code](https://code.visualstudio.com/) and two of its extensions, both published by Microsoft: **Python**, and **Jupyter**, which adds the **Run Cell** buttons.
 1. Open a terminal. In Visual Studio Code, click **Terminal** > **New Terminal**.
 1. Check both installations:
 
@@ -58,7 +58,14 @@ Two points recur in almost every source. Overfitting and the number of trials ar
     git --version
     ```
 
-    On Windows, type `python` instead of `python3`. The Python version must be 3.11 or later.
+    On Windows, type `python` instead of `python3`. The Python version must be 3.12, 3.13 or 3.14.
+
+1. Tell Git who you are. It records a name and an email address with every commit, and refuses to commit without them:
+
+    ```bash
+    git config --global user.name "Your Name"
+    git config --global user.email "you@example.com"
+    ```
 
 ## Create the project
 
@@ -112,6 +119,12 @@ Install the libraries in a virtual environment, a folder that holds this project
     .venv\Scripts\Activate.ps1
     ```
 
+    If PowerShell refuses to run the script because running scripts is disabled, allow scripts that you create yourself, then activate again:
+
+    ```bash
+    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+    ```
+
     The terminal prompt now starts with `(.venv)`.
 
 1. Install the project and its development tools:
@@ -120,7 +133,7 @@ Install the libraries in a virtual environment, a folder that holds this project
     pip install -e ".[dev]" -c constraints.txt
     ```
 
-    The `-c constraints.txt` option installs the exact versions every quoted output in this workshop was produced with. This installs pandas, NumPy, SciPy, statsmodels, arch, yfinance, pandas-datareader, Matplotlib, pytest, JupyterLab and Jupytext. The `-e` flag installs `edgelab` in editable mode, so your changes take effect without reinstalling.
+    The `-c constraints.txt` option installs the exact versions every quoted output in this workshop was produced with. Module I uses pandas, NumPy, SciPy, statsmodels, arch, yfinance, pandas-datareader and Matplotlib. Later modules add edgartools, alphalens, linearmodels, TA-Lib, pykalman, exchange-calendars, vectorbt with its compiler numba, backtesting.py, scikit-learn and skfolio. The tools are pytest, JupyterLab and Jupytext. The download is large, and the first installation can take 10 minutes or more. The `-e` flag installs `edgelab` in editable mode, so your changes take effect without reinstalling.
 
 1. Check that the main libraries import:
 
@@ -157,6 +170,8 @@ The notebooks are Python files with cells marked `# %%`. Visual Studio Code runs
 1. Above the first cell, click **Run Cell**.
 1. If Visual Studio Code asks for a kernel, select the `.venv` environment.
 
+A cell can run with `notebooks/` as its working folder. That does not matter: `edgelab` finds the project's `data/cache` folder from its own location, so every notebook shares one cache.
+
 The first cell fails with `ModuleNotFoundError` until you write `edgelab/data.py` in Session 1.
 
 To work in Jupyter instead, convert the notebooks:
@@ -188,6 +203,8 @@ Research teams keep a record of every question, test and decision, including the
     git commit -m "Start the research journal"
     ```
 
+Every session ends with a commit that includes `research`, so the journal's history is part of the project's history. The registry of trials that Session 12 adds lives in the same folder, for the same reason.
+
 Write the expectation before you run the test, every time. Comparing what you expected with what you found is how you learn how optimistic your own guesses are. The same interview summary describes Man AHL asking researchers to predict the live Sharpe ratio of their signals, for the same reason.
 
 ## Sources
@@ -202,7 +219,7 @@ Each talk was found on YouTube and its address confirmed. The note says how its 
 | Russell Korgaonkar, Man AHL | [Optimizing the Research Process](https://www.youtube.com/watch?v=05lb_Un2QsI) (2021) | A third-party summary of the transcript |
 | Ernest Chan | [Financial Machine Learning: A Practitioner's Perspective](https://www.youtube.com/watch?v=BhaJVZNpL4M) | A third-party summary of the transcript |
 | Robert Carver | [Trading Strategies That Are Designed Not Fitted](https://www.youtube.com/watch?v=s2NSlxHq6Bc) (2017) | Title and description only |
-| Quantopian Lecture Series | [p-Hacking and Multiple Comparisons Bias](https://www.youtube.com/watch?v=YiDfbYtgUPc) and [Overfitting](https://www.youtube.com/watch?v=KNCgvjyKrcw) | Description and companion notebook |
+| Quantopian Lecture Series | [p-Hacking and Multiple Comparisons Bias](https://www.youtube.com/watch?v=YiDfbYtgUPc) and [Overfitting](https://www.youtube.com/watch?v=KNCgvjyKrcw) | Title and description only |
 | Patrick Boyle | [What is a Quant Trader?](https://www.youtube.com/watch?v=EBZVtDZw9ug) | A third-party summary of the transcript |
 
 The workshop plan lists the full set of 21 talks and the session each one supports.

@@ -36,3 +36,15 @@ def test_years_to_prove_and_bonferroni():
     assert bonferroni_z(1) == pytest.approx(1.959964, abs=1e-5)
     assert years_to_prove(0.04, 0.08) == pytest.approx((1.959964 * 2) ** 2, rel=1e-4)
     assert bonferroni_z(20) > bonferroni_z(1)
+
+
+def test_years_to_prove_has_the_power_it_claims():
+    # Simulate many samples of that length: the share that clears z is the power.
+    rng = np.random.default_rng(1)
+    alpha, te = 0.10, 0.10  # an information ratio of 1
+    for power in (0.5, 0.8):
+        years = years_to_prove(alpha, te, power=power)
+        n = int(round(years * 252))
+        draws = rng.normal(alpha / 252, te / np.sqrt(252), (2000, n))
+        t = draws.mean(axis=1) / (te / np.sqrt(252) / np.sqrt(n))
+        assert (t > 1.96).mean() == pytest.approx(power, abs=0.03)
