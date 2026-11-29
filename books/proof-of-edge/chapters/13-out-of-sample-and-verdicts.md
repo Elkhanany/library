@@ -27,7 +27,7 @@ The question for the account: *which candidates earn a place on the shortlist, b
 
 A rule written after the results can always be written to fit them. Write this one in your journal and commit it before you run anything:
 
-> A candidate's edge is the return it adds over the passive choice it would replace. For A, that is the market. For B, it is its **passive twin**: the same five ETFs with the same volatility scaling, always long. The edge is the alpha of a regression on that benchmark, and its information ratio is that alpha divided by the regression's residual volatility. A candidate enters the shortlist only if all three hold:
+> A candidate's edge is the return it adds over the passive choice it would replace. For A, that is the market. For B, it is its **passive twin** from Session 8: the same five ETFs with the same volatility scaling, always long. The edge is the alpha of a regression on that benchmark, and its information ratio is that alpha divided by the regression's residual volatility. A candidate enters the shortlist only if all three hold:
 >
 > 1. Its edge is positive on data it was not designed on.
 > 2. Its edge is positive with no hindsight in its parameters: walk-forward for B, and for A the fund you could have bought.
@@ -41,7 +41,7 @@ The rule also needs the sample for each condition, named before the tests:
 | 2. No hindsight in parameters | QUAL, from its launch in July 2013 to 2025 | Walk-forward, 2010 to 2025 |
 | 3. All the data, after costs | QUAL, July 2013 to 2025, net of its fees | 2007 to 2025, net of trading costs and financing |
 
-Session 12 showed why B's benchmark matters. B is long more often than short, so it collects part of what its ETFs earn just by being held. Against cash, that looks like an edge. Against the passive twin, only the timing counts.
+Sessions 8 and 12 showed why B's benchmark matters. B is long more often than short, so it collects part of what its ETFs earn just by being held. Against cash, that looks like an edge. Against the passive twin, only the timing counts.
 
 The rule is a judgment, and other thresholds are defensible. Two weaknesses belong in your journal with it.
 
@@ -102,7 +102,7 @@ def fold_sharpes(returns, n_folds=6, periods=12):
 
 With 6 folds and 2 test folds, there are 15 splits. Each produces an out-of-sample Sharpe ratio for whichever variant won its training set.
 
-Next, add the Bayesian updates. A **prior** says what you believed before the data. For a strategy's true Sharpe ratio or information ratio, a skeptical prior is a normal distribution centered on zero with a standard deviation of 0.5: most strategies have no edge, and few have a ratio above 1. Combined with a normal likelihood, the **posterior** is normal. Its mean pulls the estimate toward the prior, more strongly when the estimate is noisy. Add both updates to `edgelab/validation.py`, with a helper that reads the information ratio from a fitted regression:
+Next, add the Bayesian updates. A **prior** says what you believed before the data. For a strategy's true Sharpe ratio or information ratio, a skeptical prior is a normal distribution centered on zero, with a standard deviation of 0.5. It says that most strategies have no edge, and few have a ratio above 1. Combined with a normal likelihood, the **posterior** is normal. Its mean pulls the estimate toward the prior, more strongly when the estimate is noisy. Add both updates to `edgelab/validation.py`, with a helper that reads the information ratio from a fitted regression:
 
 ```python
 def sharpe_posterior(sharpe, se, prior_mean=0.0, prior_sd=0.5):
@@ -143,12 +143,12 @@ Run Step 2. The output is similar to the following:
 
 ```
 Months: 2007-03-31 to 2025-12-31
-                              2007-2014 (before)  2016-2025 (design window)
-Sharpe against cash                       1.0168                     0.1560
-Sharpe of the passive twin              0.4255                     0.7153
-alpha over passive (annual)               0.0416                    -0.0025
-t-statistic                               2.0933                    -0.1644
-months                                   94.0000                   119.0000
+                             2007-2014 (before)  2016-2025 (design window)
+Sharpe against cash                      1.0168                     0.1560
+Sharpe of the passive twin               0.4255                     0.7153
+alpha over passive (annual)              0.0416                    -0.0025
+t-statistic                              2.0933                    -0.1644
+months                                  94.0000                   119.0000
 Trend sleeve, September 2008 to February 2009: 0.0718
 ```
 
@@ -216,7 +216,7 @@ top quintile      0.0137  1.2665 -0.0075   0.0349
 high minus low    0.0629  2.2073  0.0070   0.1187
 ```
 
-The rows are CAPM alphas. Over 50 years before publication, the most profitable quintile beat the market by 1.38% a year, with a t-statistic of 2.10, and the spread between the top and bottom quintiles earned 3.99% a year. After publication, the quintile beat the market by about the same, 1.37%, with too few years to be significant, and the spread earned 6.29%.
+The rows are CAPM alphas. Over 50 years before publication, the most profitable quintile beat the market by 1.38% a year, with a t-statistic of 2.10. The spread between the top and bottom quintiles earned 3.99% a year. After publication, the quintile beat the market by about the same, 1.37%, with too few years to be significant. The spread earned 6.29%.
 
 Two cautions keep this from being a clean test:
 
@@ -341,7 +341,7 @@ def load_prices(ticker, start=START, end=END, refresh=False):
     return prices
 ```
 
-The date is fixed, not "the last 15% of the data". A share would move as data is added, and quietly unseal days that were meant to stay hidden. `test_sealed_prices_refuse_to_load` asks for prices up to March 2026, and requires a refusal before any download. Run Step 9. The output is the following:
+The date is fixed, not "the last 15% of the data". A share would move as data is added. Each move would quietly unseal days that were meant to stay hidden. `test_sealed_prices_refuse_to_load` asks for prices up to March 2026. It requires a refusal before any download. Run Step 9. The output is the following:
 
 ```
 Refused: Data from 2026-01-01 on is sealed until Session 31. Set EDGELAB_UNSEAL=1 only for that test.
@@ -383,11 +383,11 @@ git commit -m "Session 13: out-of-sample tests, purged CV, posteriors and verdic
 
     </details>
 
-1. On 2016 to 2025, Candidate B had a Sharpe ratio of 0.16 against cash, and its passive twin 0.72. Why is the twin, not cash, the benchmark for B's edge?
+1. Why is the sealed holdout a fixed date, and not the last 15% of the data?
 
     <details><summary>Answer</summary>
 
-    B is long more often than short, so part of its return comes from simply holding its ETFs, which needs no signal. The basket holds the same ETFs with the same scaling, so the alpha over it is what the timing itself adds. On that design window, the timing added nothing.
+    A share moves as data is added. Each new month would shift the boundary later and unseal days that were meant to stay hidden, without anyone noticing. A fixed date stays where it was set, and the guard in `load_prices` enforces it.
 
     </details>
 

@@ -85,7 +85,7 @@ class Registry:
 
 Append-only is the point. A registry you can edit is a registry you can edit after seeing results. Each trial's id joins its hypothesis, its parameters and its sample, so logging the same trial twice adds nothing. That lets you rerun a notebook without counting its trials twice, and without ever deleting the file. In your own project, log every backtest from now on, including the ones that disappoint you. Commit the file with your code.
 
-`periods` is the number of returns per year: 12 for monthly, 52 for weekly, 252 for daily. Sharpe ratios of different frequencies can be compared only once annualized, so the registry stores both. Kurtosis here is Pearson's, for which a normal distribution has 3; `fisher=False` asks SciPy for it. pandas' `.kurt()` reports excess kurtosis instead, for which a normal distribution has 0. The formulas below expect Pearson's, so add 3 to a pandas value, as Session 14 does.
+`periods` is the number of returns per year: 12 for monthly, 52 for weekly, 252 for daily. Sharpe ratios of different frequencies can be compared only once annualized, so the registry stores both. Kurtosis here is Pearson's, for which a normal distribution has 3. The argument `fisher=False` asks SciPy for it. pandas' `.kurt()` reports excess kurtosis instead, for which a normal distribution has 0. The formulas below expect Pearson's, so add 3 to a pandas value, as Session 14 does.
 
 The registry keeps summary statistics, not the returns themselves. The SPA, StepM and PBO tests below need the return series, so this notebook passes them from memory. Exercise 1 saves them.
 
@@ -141,7 +141,7 @@ arch reports three SPA p-values. They differ in how they treat variants that loo
 
 Against cash, all three are 0.022. Even allowing for the search over six lookbacks, it is unlikely that none of them beats cash. StepM names the 2-month and 6-month variants.
 
-Cash is not the only benchmark, though. The trend sleeve is net long on average, so it collects part of the return of simply holding its five ETFs. The third line tests the six lookbacks against that **passive twin**: the same ETFs with the same volatility scaling, always long, from `tsmom(..., long_only=True)`. Against it, the consistent p-value is 0.939. Over this decade, no lookback beat holding the twin. Session 13 makes this passive twin Candidate B's benchmark.
+Cash is not the only benchmark, though. The trend sleeve is net long on average, so it collects part of the return of simply holding its five ETFs. The third line tests the six lookbacks against the **passive twin** from Session 8: the same ETFs with the same volatility scaling, always long. Against it, the consistent p-value is 0.939. Over this decade, no lookback beat holding the twin, even after allowing for the search. Session 13 makes the twin Candidate B's benchmark.
 
 The next two tests ask about a single variant.
 
@@ -304,7 +304,7 @@ git commit -m "Session 12: trial registry, SPA, deflated Sharpe and PBO"
 ## Summary
 
 - The registry logs every backtest. The trial count and the spread of results feed every later test.
-- SPA's p-value of 0.022 says some trend lookback beats cash after the search. StepM names the 2-month and 6-month lookbacks. Against the passive twin of the same ETFs, the p-value is 0.939: no lookback beat it.
+- SPA's p-value of 0.022 says some trend lookback beats cash after the search. StepM names the 2-month and 6-month lookbacks. Against the passive twin, the p-value is 0.939: no lookback beat it.
 - The best lookback, 6 months, has a deflated Sharpe ratio of 0.87 against six trials, and 0.65 against all 28 the workshop has logged. Both fall short of 0.95.
 - Candidate B's 12-month lookback was fixed in advance, so it needs no deflation. Its probabilistic Sharpe ratio on 2016 to 2025 is 0.69.
 - PBO of 0.75 says choosing the best lookback in sample is mostly fitting noise. Candidate B keeps the lookback it was given before the test.

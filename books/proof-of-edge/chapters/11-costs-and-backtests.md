@@ -84,7 +84,7 @@ def capacity(annual_edge, rebalances_per_year, traded_fraction, daily_vol,
 
 √A = s·E / Σᵢ (R × τᵢ × Y × σᵢ × √(τᵢ/Vᵢ))
 
-For a single asset this is the same formula in fewer symbols. `impact_shares` splits the total cost by asset, which shows where capacity runs out. `test_capacity_round_trips` plugs the answer back into the impact formula and checks that the cost equals half the edge. `test_capacity_sums_impact_across_assets` does the same for two assets, and checks that the pair can hold less than either asset alone.
+For a single asset this is the same formula in fewer symbols. `impact_shares` splits the total cost by asset. That shows where capacity runs out. `test_capacity_round_trips` plugs the answer back into the impact formula and checks that the cost equals half the edge. `test_capacity_sums_impact_across_assets` does the same for two assets, and checks that the pair can hold less than either asset alone.
 
 ## Three engines, one rule
 

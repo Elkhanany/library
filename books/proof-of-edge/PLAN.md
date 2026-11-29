@@ -262,10 +262,10 @@ $100,000 in SPY from January 2, 2015, with a full ledger. The ledger keeps four 
 
 | Candidate | Hypothesis | Status | Evidence |
 |---|---|---|---|
-| A. Quality tilt | Profitable companies earn more than their factor exposures explain | **Rejected, Session 13** | Paper premium 1.38% a year over 1963 to 2012 (t = 2.10); the investable fund, QUAL, had alpha −0.09% and a posterior probability of a positive edge of 0.47 |
-| B. Trend sleeve | Time-series momentum across five ETFs earns a premium over cash and helps in sell-offs | **Shortlisted, Session 13** | Sharpe ratio 1.02 before its design window; 0.30 walk-forward; positive in 14 of 15 purged splits; posterior probability 0.97 |
+| A. Quality tilt | Profitable companies earn more than their factor exposures explain | **Rejected, Session 13** | Paper premium 1.38% a year over 1963 to 2012 (t = 2.10), in the sample the idea came from; the investable fund, QUAL, had alpha 0.14% (t = 0.14) over its life and a posterior probability of a positive edge of 0.55 |
+| B. Trend sleeve | Time-series momentum across five ETFs beats its passive twin (the same ETFs, always long) and helps in sell-offs | **Shortlisted, Session 13** | Alpha over the twin 4.16% a year before 2015 (t = 2.09), −0.25% in the design window; 1.70% walk-forward; posterior probability 0.88 after costs (0.95 over cash); proving it at 95% would take 31 years |
 | C. Short-term reversal | Last week's laggard sectors outperform | **Rejected, Session 8** | −1.62% a year before costs; turnover 274% of capital a week |
-| D. LLY–NVO pair | The spread is cointegrated and reverts | **Rejected, Session 9** | No cointegration in any window; spread half-life 2,209 days |
+| D. LLY–NVO pair | The spread is cointegrated and reverts | **Rejected, Session 9** | No test rejects a unit root in any window; the hedge ratio drifted from 1.13 to 0.66 and back to 0.95 |
 | E. Short-volatility overlay | Implied volatility exceeds what is later realized | Session 24 | |
 | F. Protection overlay | A put spread or collar raises long-run growth by cutting deep drawdowns | Session 30 | |
 

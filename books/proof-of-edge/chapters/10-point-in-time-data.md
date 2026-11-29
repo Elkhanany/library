@@ -236,7 +236,7 @@ Now the real case. Today's S&P 500 members are easy to get. The members on Janua
 1. **Today's members that had joined by 2015.** This removes the companies added later. It still leaves out those removed since.
 1. **RSP**, the Invesco S&P 500 Equal Weight ETF. It held the actual members of each period and rebalanced each quarter. It is the honest benchmark, with real costs: its expense ratio is 0.20% a year.
 
-Add the functions to `edgelab/pit.py`. `sp500_members` reads the list from Wikipedia, with the date each company joined. The index changes every few weeks, so by default it returns the snapshot in `snapshots/`, downloaded on November 29, 2026, and every participant gets the same list. `snapshot=False` downloads today's list instead. `joined_by` keeps the members that had joined by a date. `equal_weight` builds an equal-weight portfolio, rebalanced each quarter to match RSP.
+Add the functions to `edgelab/pit.py`. `sp500_members` reads the list from Wikipedia, with the date each company joined. The index changes every few weeks. By default, the function returns the snapshot in `snapshots/`, downloaded on November 29, 2026, so every participant gets the same list. `snapshot=False` downloads today's list instead. `joined_by` keeps the members that had joined by a date. `equal_weight` builds an equal-weight portfolio, rebalanced each quarter to match RSP.
 
 ```python
 from pathlib import Path
@@ -409,7 +409,7 @@ git commit -m "Session 10: calendar, splits, filing lags and survivorship"
 - Yahoo re-adjusts its history after every dividend, so two downloads made on different dates join by their returns, never by their levels.
 - The median 10-K arrived 43.5 days after the fiscal year ended, for eight of the largest companies.
 - On simulated stocks, the survivors overstated true growth by about 3 points a year.
-- On the S&P 500, a backtest on today's members overstated the honest result by 5.15 points a year: 1.64 from selection, and a residual of 3.51 that mixes survivorship with costs, takeovers and differences in method.
+- On the S&P 500, a backtest on today's members overstated the honest result by 5.15 points a year. Selection explained 1.64 points. The residual of 3.51 mixes survivorship with costs, takeovers and differences in method.
 
 ## Next session
 
