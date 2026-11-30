@@ -662,8 +662,9 @@ def emit_pages(bks):
                  '<ul id="l"></ul>'),
         "script": CONTINUE_JS})
 
-    # 404.html is what Cloudflare Pages serves, with status 404, for any
-    # address that has no file. Without it Pages assumes a single-page app and
+    # 404.html is what the host serves, with status 404, for any address that
+    # has no file: GitHub Pages, and Cloudflare Pages, which without it assumes
+    # a single-page app and
     # answers every missing address with the hub and status 200, which the
     # worker and the book download then store as if it were the chapter asked
     # for. Like offline.html it stands at the address that was asked for, so

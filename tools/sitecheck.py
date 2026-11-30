@@ -19,8 +19,8 @@ at any address is missing or links relatively.
 
 Two kinds of link a relative resolver used to get wrong or skip:
 
-- A link that starts with library.SITE ('/', the root of the Cloudflare Pages
-  domain; '/library/' under GitHub Pages) is where the host serves docs/, so it
+- A link that starts with library.SITE ('/library/', the project page GitHub
+  Pages serves) is where the host serves docs/, so it
   resolves against docs/. Resolved as a file path it pointed at the root of
   the filesystem and was reported missing.
 - A link with a #fragment -- contents.html#sec-N, trials.html#t-<key>, the
@@ -34,9 +34,9 @@ Two pages are served at an address that is not their own, so a relative link
 on either resolves against wherever the reader was rather than against docs/,
 and every internal link on them must start with library.SITE. offline.html is
 what the service worker gives for a page it never stored. 404.html is what
-Cloudflare Pages gives, with status 404, for any address that has no file, at
-any depth; it must also exist, because without it Pages treats the site as a
-single-page app and answers a missing address with the hub and status 200,
+the host gives, with status 404, for any address that has no file, at any
+depth; it must also exist, because without it Cloudflare Pages treats the site
+as a single-page app and answers a missing address with the hub and status 200,
 which the worker and the book download then store as the page asked for.
 
 --build <slug> runs the same resolver over build/<slug>/*.html, the self-

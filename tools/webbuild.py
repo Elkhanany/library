@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Emit docs/ — the published site, which Cloudflare Pages serves at the root of its domain.
+Emit docs/ — the published site, which GitHub Pages serves at /library/ (library.SITE).
 
     python3 tools/webbuild.py                  every book, then the hub, the bar and the app layer
     python3 tools/webbuild.py proof-of-edge    only the books named, then the same three
