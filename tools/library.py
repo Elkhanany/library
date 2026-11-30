@@ -35,7 +35,7 @@ DOCS = os.path.join(ROOT, "docs")
 # Reading order of the library itself. A book absent from here still builds; it
 # simply sorts after the named ones, so adding a book cannot silently drop it.
 ORDER = ["newton-to-mtheory", "the-long-argument", "the-ages-of-thought",
-         "breast-cancer", "the-other-end-of-the-trade"]
+         "breast-cancer", "the-other-end-of-the-trade", "proof-of-edge"]
 
 # Where docs/ is served. Cloudflare Pages publishes it at the root of the domain
 # (output directory "docs", no build command); under GitHub Pages it was a
@@ -90,6 +90,16 @@ class Book:
         self.features = cfg.get("features", {})
         self.theme = cfg.get("theme", {})
         self.pwa = cfg.get("pwa") or {}   # absent from every book written before the PWA
+        # What the book calls a chapter and its parts, wherever the builder
+        # writes the noun itself: the sidebar's position line, the contents
+        # page's count, a page's description and the landing page's part rows.
+        # The workshop's chapters are sessions, in modules:
+        #     "names": {"chapter": "Session", "chapters": "sessions", "parts": "modules"}
+        # A book that says nothing keeps Chapter, chapters and parts.
+        names = cfg.get("names") or {}
+        self.chapter_name = names.get("chapter", "Chapter")
+        self.chapters_name = names.get("chapters", "chapters")
+        self.parts_name = names.get("parts", "parts")
 
         self.src = os.path.join(self.dir, "src")
         self.reports = os.path.join(self.dir, "reports")

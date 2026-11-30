@@ -156,12 +156,13 @@ def position(slug):
     w = written()
     at = [f[1] for f in w].index(slug)
     num = w[at][0]
+    word = BOOK.chapter_name          # "Session" in the workshop (book.json "names")
     if len(w) == len(FLAT):
         if str(num) == str(at + 1):
-            return f"Chapter {num} of {len(FLAT)}"
-        return (f'<span class="sb-at">Chapter {num} ·</span> '
+            return f"{word} {num} of {len(FLAT)}"
+        return (f'<span class="sb-at">{word} {num} ·</span> '
                 f'<span class="sb-at">{at + 1} of {len(FLAT)}</span>')
-    return (f'<span class="sb-at">Chapter {num} ·</span> '
+    return (f'<span class="sb-at">{word} {num} ·</span> '
             f'<span class="sb-at">{at + 1} of {len(w)} written</span>')
 
 
@@ -180,8 +181,12 @@ def sidebar_head(page, slug=None, contents="contents.html", keys=True, prefix=""
     down)."""
     esc = html.escape
     if page != "chapter":
+        # The contents page is headed by the book's word for its parts:
+        # "Parts", or the workshop's "Modules" (book.json "names").
+        name = (BOOK.parts_name[:1].upper() + BOOK.parts_name[1:]
+                if page == "contents" else PAGE_NAMES[page])
         return (f'  <a class="sb-home" href="{prefix}index.html">\u2190 {esc(TITLE)}</a>\n'
-                f'  <div class="sb-folio"><p class="sb-title">{PAGE_NAMES[page]}</p></div>')
+                f'  <div class="sb-folio"><p class="sb-title">{name}</p></div>')
     row = next(f for f in FLAT if f[1] == slug)
     part = row[3]
     long_ = f' title="{esc(part)}"' if len(part) > 52 else ""
@@ -310,10 +315,11 @@ def build():
                             f'<span class="pending">{esc(title)}</span></li>')
         rows.append('</ul></section>')
 
+    chs, pts = BOOK.chapters_name, BOOK.parts_name
     if done == total:
-        count = f"{total} chapters in {len(PARTS)} parts"
+        count = f"{total} {chs} in {len(PARTS)} {pts}"
     else:
-        count = f"{done} of {total} chapters written, in {len(PARTS)} parts"
+        count = f"{done} of {total} {chs} written, in {len(PARTS)} {pts}"
     legend = ("" if done == total
               else '\n<p class="toc-legend">Titles in italic are planned.</p>')
     body = f"""

@@ -2,7 +2,7 @@
 
 A hands-on workshop in quantitative trading. Participants build a small research toolkit in Python, on the standard open-source libraries, and use it to decide what a real $100,000 portfolio should hold. Every result is tested, and every decision is written down.
 
-The workshop is in draft. Sessions 0 to 14 (Modules 0 to III) are written and their code runs. `PLAN.md` specifies all 34 sessions, the objectives and checkpoint of each module, and what participants build by the end: a tested package, a Portfolio Decision Dossier and a paper-trading record.
+The workshop is in draft. Sessions 0 to 20 (Modules 0 to IV) are written and their code runs. `PLAN.md` specifies all 34 sessions, the objectives and checkpoint of each module, and what participants build by the end: a tested package, a Portfolio Decision Dossier and a paper-trading record.
 
 ## What is here
 
@@ -28,7 +28,12 @@ python3 tools/prosecheck.py proof-of-edge
 python3 tools/stylecheck.py proof-of-edge
 ```
 
-The folder has no `book.json`, so the library's site build does not pick it up yet.
+The library site publishes the workshop from these files. `book.json` describes it to the library, and `tools/poe.py`, in the repository's own `tools/`, turns `PLAN.md` and `chapters/` into `curriculum.json` and the session pages in `src/`. Only `src/_landing.html`, the workshop's front page, is written by hand. After a guide or the plan changes, run from the repository root:
+
+```bash
+python3 tools/poe.py                       # add --through N to publish only Sessions 0 to N
+python3 tools/webbuild.py proof-of-edge    # this book's pages, then the shelf, the bar and the app layer
+```
 
 ## Run the reference code
 
@@ -56,8 +61,8 @@ Every output quoted in a session guide comes from running its notebook on the fi
 EDGAR_IDENTITY="Your Name you@example.com" python books/proof-of-edge/tools/checkguides.py
 ```
 
-- **Outputs.** Every line of every output block in a guide appears in a fresh run of its notebook. For Sessions 1 to 14, that is 519 lines.
-- **Listings.** A project built only from the code listings in the guides, as a participant builds it, passes all 84 tests and runs all 14 notebooks.
+- **Outputs.** Every line of every output block in a guide appears in a fresh run of its notebook. For Sessions 1 to 20, that is 863 lines.
+- **Listings.** A project built only from the code listings in the guides, as a participant builds it, passes all 130 tests and runs all 20 notebooks.
 
 The listings check depends on one writing rule: the sentence before each module listing names the file it belongs in, for example `edgelab/signals.py`.
 

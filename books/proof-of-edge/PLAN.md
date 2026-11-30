@@ -129,7 +129,7 @@ Each module has a goal, objectives you can check, what you build, and a checkpoi
 | Session | Title | Status |
 |---|---|---|
 | 5 | Read a business through its filings | Drafted |
-| 6 | Discounting and the expectations in a price, with an event study of earnings releases | Drafted |
+| 6 | Discounting and the expectations in a price | Drafted |
 | 7 | Fundamental factors | Drafted |
 | 8 | Technical signals as time-series features | Drafted |
 | 9 | Cointegration and pairs (the Kalman filter section is an optional deep dive) | Drafted |
@@ -181,10 +181,12 @@ Each module has a goal, objectives you can check, what you build, and a checkpoi
 |---|---|---|---|---|
 | 15 | Rates, discounting and the cash sleeve | `rates`: yield curve, discount factors, duration and convexity, T-bill sleeve | pandas-datareader (FRED), SciPy | A bond's price from its yield matches the discounted cash flows; duration predicts the price change for a small yield move |
 | 16 | From forecast to position | `positions`: forecast scaling, EWMA volatility targeting, continuous positions, buffering | pandas, NumPy | A volatility-targeted position realizes close to its target on simulated data |
-| 17 | Sharpe, tails, drawdowns, VaR and expected shortfall | additions to `stats` and `risk`: Lo's adjusted Sharpe, √T scaling test, historical and filtered VaR and ES, Kupiec backtest, drawdown distributions | quantstats, empyrical-reloaded, arch | √T scaling holds on independent returns and fails on autocorrelated ones; VaR breaches on simulated normal data match their expected rate |
+| 17 | Sharpe, tails, drawdowns, value at risk and expected shortfall | additions to `stats` and `risk`: Lo's adjusted Sharpe, √T scaling test, historical and filtered VaR and ES, Kupiec backtest, drawdown distributions | empyrical-reloaded, arch | √T scaling holds on independent returns and fails on autocorrelated ones; VaR breaches on simulated normal data match their expected rate |
 | 18 | Covariance, GARCH, risk models and attribution | `risk`: EWMA and GARCH/GJR forecasts, Ledoit–Wolf shrinkage, PCA factors, factor and idiosyncratic P&L split, orthogonalizing a new signal | arch, skfolio, scikit-learn | GARCH persistence below 1 and long-run variance near the sample variance; principal components reproduce the covariance matrix |
-| 19 | Allocation and constrained optimization | `allocation`: the first combined portfolio; profitability as an exposure, not an edge | skfolio, Riskfolio-Lib, PyPortfolioOpt, cvxpy | Risk contributions sum to total risk |
+| 19 | Allocation and constrained optimization | `allocation`: the first combined portfolio; profitability as an exposure, not an edge | skfolio, PyPortfolioOpt, cvxpy | Risk contributions sum to total risk |
 | 20 | Kelly, leverage, margin and regulation | `sizing`: exact discrete Kelly against the quadratic approximation, many-asset Kelly, fractional Kelly; Reg T against portfolio margin | SciPy, cvxpy | For p = 0.55 and b = 1.2, half Kelly 0.013710, full 0.018274, twice −0.000991 |
+
+Sessions 15 to 20 are drafted. Riskfolio-Lib and quantstats were dropped: skfolio covers risk parity and hierarchical risk parity, and empyrical-reloaded covers the performance statistics, with fewer dependencies.
 
 ### Module V: Options as dynamic exposures
 
@@ -263,7 +265,7 @@ $100,000 in SPY from January 2, 2015, with a full ledger. The ledger keeps four 
 | Candidate | Hypothesis | Status | Evidence |
 |---|---|---|---|
 | A. Quality tilt | Profitable companies earn more than their factor exposures explain | **Rejected, Session 13** | Paper premium 1.38% a year over 1963 to 2012 (t = 2.10), in the sample the idea came from; the investable fund, QUAL, had alpha 0.14% (t = 0.14) over its life and a posterior probability of a positive edge of 0.55 |
-| B. Trend sleeve | Time-series momentum across five ETFs beats its passive twin (the same ETFs, always long) and helps in sell-offs | **Shortlisted, Session 13** | Alpha over the twin 4.16% a year before 2015 (t = 2.09), −0.25% in the design window; 1.70% walk-forward; posterior probability 0.88 after costs (0.95 over cash); proving it at 95% would take 31 years |
+| B. Trend sleeve | Time-series momentum across five ETFs beats its passive twin (the same ETFs, always long) and helps in sell-offs | **Shortlisted, Session 13** | Alpha over the twin 4.16% a year before 2015 (t = 2.09), −0.25% in the design window; 1.70% walk-forward; posterior probability 0.88 after costs (0.95 over cash); proving it at 95% would take 31 years; in Module IV, its return is mostly momentum-factor exposure (orthogonalized Sharpe ratio −0.10), and no allocation that includes it beat holding SPY out of sample (SPA p = 0.40) |
 | C. Short-term reversal | Last week's laggard sectors outperform | **Rejected, Session 8** | −1.62% a year before costs; turnover 274% of capital a week |
 | D. LLY–NVO pair | The spread is cointegrated and reverts | **Rejected, Session 9** | No test rejects a unit root in any window; the hedge ratio drifted from 1.13 to 0.66 and back to 0.95 |
 | E. Short-volatility overlay | Implied volatility exceeds what is later realized | Session 24 | |
@@ -313,7 +315,7 @@ A search of practitioner talks on YouTube produced 21 confirmed videos. Twelve w
 | Data | Source | Cost | Sessions |
 |---|---|---|---|
 | Daily prices and dividends | Yahoo Finance through yfinance | Free; unofficial | Most sessions |
-| Factor returns, risk-free rate, sorted portfolios | Kenneth R. French Data Library | Free | 3, 4, 7, 13 and later |
+| Factor returns, risk-free rate, sorted portfolios | Kenneth R. French Data Library | Free; the daily risk-free rate is rounded to 0.01% a day, so short spans are better served by T-bills | 3, 4, 7, 13 and later |
 | Company filings | SEC EDGAR through edgartools | Free; requires an identity | 5, 6, 10 |
 | S&P 500 members and join dates | Wikipedia (CC BY-SA 4.0), snapshot in `lab/snapshots/` | Free | 10 |
 | Treasury yields | FRED through pandas-datareader | Free | 15 |

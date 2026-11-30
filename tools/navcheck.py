@@ -110,6 +110,8 @@ BAR_PAGES = {
                             'stories.html', 'trials.html'],
     # 9A carries the most figures, one of them placed twice
     'the-other-end-of-the-trade': ['index.html', 'contents.html', '9a.html'],
+    # Session 0's steps hold code blocks and its self-test hides its answers
+    'proof-of-edge':       ['index.html', 'contents.html', 'session-00.html'],
 }
 
 # The masked-overflow sweep: the hub, the four front doors, both contents pages,
@@ -144,6 +146,12 @@ SWEEP_PAGES = [
     ('the-other-end-of-the-trade/contents.html', 'the-other-end-of-the-trade/contents.html', None),
     ('the-other-end-of-the-trade/3a.html', 'the-other-end-of-the-trade/3a.html', None),
     ('the-other-end-of-the-trade/9a.html', 'the-other-end-of-the-trade/9a.html', None),
+    # the workshop: its front door, its contents, the session with the widest
+    # table (five columns) and the one with the longest line of code
+    ('proof-of-edge/index.html', 'proof-of-edge/index.html', None),
+    ('proof-of-edge/contents.html', 'proof-of-edge/contents.html', None),
+    ('proof-of-edge/session-09.html', 'proof-of-edge/session-09.html', None),
+    ('proof-of-edge/session-12.html', 'proof-of-edge/session-12.html', None),
     ('the atlas, a dossier open', 'the-ages-of-thought/index.html#who=spinoza', None),
     ('the timeline, a study open', 'the-long-argument/index.html', OPEN_STUDY),
 ]

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--PWA-->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../assets/pwa.css">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/icon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Proof of Edge">
+<meta name="theme-color" content="#f5f7f7">
+<script>(function(){var d=document.documentElement;var t='';try{t=JSON.parse(localStorage.getItem('library:v1')||'{}').look||localStorage.getItem('nmt-theme')||''}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';d.setAttribute('data-theme',t);d.classList.add('js');if(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches)d.classList.add('standalone');})();</script>
+<script src="../assets/pwa.js" defer></script>
+<!--/PWA-->
+<title>5 Read a business through its filings — Proof of Edge</title>
+<meta name="description" content="Session 5 of Proof of Edge: Read a business through its filings.">
+
+<link rel="stylesheet" href="assets/book.css">
+<!--NAVCSS-->
+<link rel="stylesheet" href="../assets/nav.css">
+<!--/NAVCSS-->
+</head>
+<body>
+<!--NAV-->
+<a class="skip" href="#text">Skip to text</a>
+<nav class="topnav" aria-label="Library" data-book="proof-of-edge">
+  <a class="nav-brand" href="index.html">Proof of Edge</a>
+  <button class="nav-menu" type="button" aria-expanded="false" aria-controls="nav-dest" hidden>Menu</button>
+  <div class="topnav-links" id="nav-dest">
+    <a href="contents.html">Contents</a>
+  </div>
+  <a class="up" href="../index.html">Library</a>
+  <button class="nav-theme" type="button" aria-pressed="false" aria-label="Dark theme" title="Switch to dark" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+</nav>
+<!--/NAV-->
+<div class="wrap">
+<nav class="sidebar" aria-label="Chapter sections">
+  <a class="sb-home" href="contents.html#sec-2">← Module II · Where hypotheses come from</a>
+  <div class="sb-folio"><a class="sb-prev" href="session-04.html" aria-label="Previous chapter: 4 · Edge, expectancy and uncertainty" title="Previous chapter: 4 · Edge, expectancy and uncertainty (←)">‹ 4</a><p class="sb-title"><span class="sb-at">Session 5 ·</span> <span class="sb-at">6 of 21 written</span></p><a class="sb-next" href="session-06.html" aria-label="Next chapter: 6 · Discounting and the expectations in a price" title="Next chapter: 6 · Discounting and the expectations in a price (→)">6 ›</a></div>
+  <div id="sb-toc"><a href="#module-ii-where-hypotheses-come-from">Module II: where hypotheses come from</a><a href="#objectives">Objectives</a><a href="#before-you-begin">Before you begin</a><a href="#filings-are-data">Filings are data</a><a href="#write-the-statement-reader">Write the statement reader</a><a href="#check-that-the-statements-tie-together">Check that the statements tie together</a><a href="#follow-revenue-to-cash-for-shareholders">Follow revenue to cash for shareholders</a><a href="#what-free-cash-flow-leaves-out" class="lvl3">What free cash flow leaves out</a><a href="#exercises">Exercises</a><a href="#commit-your-work">Commit your work</a><a href="#check-your-understanding">Check your understanding</a><a href="#summary">Summary</a><a href="#next-session">Next session</a></div>
+</nav>
+<main class="main" id="text">
+<div class="col">
+
+<p class="eyebrow">Module II · Where hypotheses come from · Session 5</p>
+
+<h1>Read a business through its filings</h1>
+
+<h2 id="module-ii-where-hypotheses-come-from">Module II: where hypotheses come from</h2>
+
+<p>Module II turns ideas from accounts, prices and relationships between assets into stated, testable candidates. By the end of the module, Sessions 5 to 9, you can:</p>
+
+<ul>
+<li>read a company's statements from SEC filings and check that they tie together;</li>
+<li>value a company on its filing date, and solve for the growth its price requires;</li>
+<li>measure how fast a price absorbs news, with an event study timed by the filing's acceptance;</li>
+<li>test a fundamental factor on survivorship-free sorted portfolios;</li>
+<li>test technical signals as statistical features, with no look-ahead;</li>
+<li>test two prices for cointegration before trading their spread.</li>
+</ul>
+
+<p>The module closes with a checkpoint project at the end of Session 9.</p>
+
+<p>In this session, you read Eli Lilly's annual report the way a quant does: as structured data, pulled from the SEC with edgartools. You check that the statements tie together, using the accounting identities as known-answer tests. Then you follow revenue down to free cash flow, and from there to dividends and buybacks.</p>
+
+<p>Module II starts here. Module I measured what the account already owns. Module II asks where new hypotheses come from, starting with the business behind a price.</p>
+
+<p>The question for the account: <em>how does Lilly turn revenue into cash for its shareholders, and did it in 2024?</em></p>
+
+<h2 id="objectives">Objectives</h2>
+
+<ul>
+<li>Identify yourself to SEC EDGAR and download a 10-K with edgartools.</li>
+<li>Turn each financial statement into a tidy table.</li>
+<li>Check that the balance sheet balances and that the cash flow statement reconciles.</li>
+<li>Compute free cash flow, and compare it with what the company paid shareholders.</li>
+<li>Record the filing date, the conservative date by which the numbers were public.</li>
+</ul>
+
+<h2 id="before-you-begin">Before you begin</h2>
+
+<ul>
+<li>Complete Session 4.</li>
+<li>Allow about 2 hours.</li>
+<li>edgartools was installed with the other libraries in Session 0. If your project predates Module II, run <code>pip install -e ".[dev]"</code> again.</li>
+<li>You create <code>edgelab/fundamentals.py</code>.</li>
+<li>The notebook is <code>notebooks/s05_read_the_filings.py</code>.</li>
+</ul>
+
+<h2 id="filings-are-data">Filings are data</h2>
+
+<p>US public companies file an annual report, the 10-K, with the Securities and Exchange Commission (SEC). Since 2009 the financial statements in it have also been filed as XBRL, a format that tags every number with a standard name. "Revenues", "NetIncomeLoss" and "PaymentsOfDividends" are tags in the US GAAP taxonomy, the official list of accounting concepts. Because the tags are standard, one program can read every company's statements.</p>
+
+<p>The SEC serves these files free from its EDGAR system. Its fair-access policy asks every program to identify itself with a name and an email address. edgartools sends that identity with each request.</p>
+
+<p>Three statements matter here:</p>
+
+<ul>
+<li>The <strong>income statement</strong> reports revenue and expenses over the year, ending in net income.</li>
+<li>The <strong>balance sheet</strong> reports what the company owns (assets) and owes (liabilities) on the last day of the year. Equity is the difference.</li>
+<li>The <strong>cash flow statement</strong> reports cash in and out over the year, in three groups: operating, investing and financing.</li>
+</ul>
+
+<p>Net income is an accounting measure. Cash is what pays dividends. The cash flow statement connects the two.</p>
+
+<h2 id="write-the-statement-reader">Write the statement reader</h2>
+
+<p>Create <code>edgelab/fundamentals.py</code>. The first two functions set your identity and find the 10-K for one fiscal year:</p>
+
+<pre class="aligned code" data-lang="python">import pandas as pd
+
+STATEMENTS = {"income": "income_statement", "balance": "balance_sheet",
+              "cash_flow": "cash_flow_statement"}
+
+
+def set_identity(identity):
+    from edgar import set_identity as _set_identity
+
+    _set_identity(identity)
+
+
+def annual_report(ticker, fiscal_year=None):
+    from edgar import Company, Financials
+
+    filings = Company(ticker).get_filings(form="10-K")
+    for i in range(len(filings)):
+        filing = filings[i]
+        if fiscal_year is None or str(filing.period_of_report).startswith(str(fiscal_year)):
+            return pd.Timestamp(filing.filing_date), Financials.extract(filing)
+    raise ValueError(f"No 10-K for {ticker} with fiscal year {fiscal_year}.")</pre>
+
+<p><code>annual_report</code> returns the filing date as well as the statements. The fiscal year ends on December 31, but the 10-K is filed weeks later. By the filing date, the audited statements were certainly public, so it is the conservative date for a backtest to use them.</p>
+
+<p>The headline numbers often come out earlier. A company furnishes its earnings release on Form 8-K, usually one to four weeks before the 10-K. Lilly released its fiscal 2024 results on February 6, 2025, at 7:05 AM, and filed the 10-K on February 19. A backtest that waits for the 10-K is late but never early. Session 6 uses the filing date as the day of its valuation and measures how the price reacted to the earnings releases. Session 10 builds a whole module on that discipline.</p>
+
+<p>edgartools returns each statement as a table with many columns, including rows that are only headings and rows that break a total into segments. Add a function to <code>edgelab/fundamentals.py</code> that keeps one row per reported line, and a function that finds a line by name:</p>
+
+<pre class="aligned code" data-lang="python">def statement(financials, which):
+    df = getattr(financials, STATEMENTS[which])().to_dataframe()
+    df = df[~df["dimension"].astype(bool) &amp; ~df["abstract"].astype(bool)]
+    periods = [c for c in df.columns if c[:4].isdigit()]
+    out = df[["concept", "standard_concept", "label"] + periods].copy()
+    out["concept"] = out["concept"].str.replace(r"^[A-Za-z\-]+_", "", regex=True)
+    out.columns = ["concept", "standard", "label"] + [c[:10] for c in periods]
+    return out.reset_index(drop=True)
+
+
+def line(table, name, period, occurrence=0):
+    rows = table[(table["standard"] == name) | (table["concept"] == name)]
+    if len(rows) &lt;= occurrence:
+        raise KeyError(f"No line named {name!r} (occurrence {occurrence}).")
+    return float(rows.iloc[occurrence][period])
+
+
+def _has(table, name):
+    return bool(((table["standard"] == name) | (table["concept"] == name)).any())</pre>
+
+<p><code>line</code> accepts either the XBRL concept or edgartools' standard name. Companies tag the same idea differently: one company's revenue is <code>Revenues</code> and another's is <code>RevenueFromContractWithCustomerExcludingAssessedTax</code>. edgartools maps both to the standard name <code>Revenue</code>, so code written against standard names works across companies.</p>
+
+<p>To load the 10-K, set the <code>EDGAR_IDENTITY</code> environment variable to your own name and email address, then run Step 1 of the notebook:</p>
+
+<pre class="aligned code" data-lang="python">FU.set_identity(os.environ.get("EDGAR_IDENTITY", "Your Name your.email@example.com"))
+filed, fin = FU.annual_report("LLY", 2024)
+print("Filed with the SEC on", filed.date())
+income = FU.statement(fin, "income")
+balance = FU.statement(fin, "balance")
+cash = FU.statement(fin, "cash_flow")</pre>
+
+<p>The output is the following:</p>
+
+<pre class="aligned code">Filed with the SEC on 2025-02-19</pre>
+
+<p>To read the income statement in billions of dollars, run Step 2. The output is similar to the following:</p>
+
+<pre class="aligned code">                                                    2024-12-31  2023-12-31
+label
+Revenue (Note 2)                                       45.0430     34.1240
+Cost of sales                                           8.4180      7.0820
+Research and development                               10.9910      9.3130
+Marketing, selling, and administrative                  8.5940      7.4030
+Acquired in-process research and development            3.2800      3.8000
+Asset impairment, restructuring, and other spec...      0.8610      0.0680
+Other—net, (income) expense (Note 18)                   0.2190     -0.0970
+Costs, expenses, and other                             32.3620     27.5700
+Income before income taxes                             12.6800      6.5550
+Income taxes (Note 14)                                  2.0900      1.3140
+Net income                                             10.5900      5.2400</pre>
+
+<p>Revenue grew 32%, from $34.12 billion to $45.04 billion, and net income doubled. Research and development took $10.99 billion, a quarter of revenue. Acquired in-process research and development, $3.28 billion, is the cost of buying drug candidates from other companies before they reach the market.</p>
+
+<h2 id="check-that-the-statements-tie-together">Check that the statements tie together</h2>
+
+<p>Accounting identities are known-answer tests that the company has already passed. If your reader fails them, the bug is in your reader. Add two checks to <code>edgelab/fundamentals.py</code>:</p>
+
+<pre class="aligned code" data-lang="python">def balance_check(balance, period):
+    assets = line(balance, "Assets", period)
+    if _has(balance, "Liabilities"):
+        liabilities = line(balance, "Liabilities", period)
+    else:
+        liabilities = (line(balance, "LiabilitiesCurrent", period)
+                       + line(balance, "LiabilitiesNoncurrent", period))
+    equity_name = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+    equity = line(balance, equity_name if _has(balance, equity_name) else "StockholdersEquity", period)
+    return {"assets": assets, "liabilities": liabilities, "equity": equity,
+            "gap": assets - liabilities - equity}
+
+
+def cash_check(cash_flow, period):
+    op = line(cash_flow, "NetCashProvidedByUsedInOperatingActivities", period)
+    inv = line(cash_flow, "NetCashProvidedByUsedInInvestingActivities", period)
+    fin = line(cash_flow, "NetCashProvidedByUsedInFinancingActivities", period)
+    fx_name = "EffectOfExchangeRateOnCashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+    fx = line(cash_flow, fx_name, period) if _has(cash_flow, fx_name) else 0.0
+    change = line(cash_flow, "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+                             "PeriodIncreaseDecreaseIncludingExchangeRateEffect", period)
+    levels = cash_flow[cash_flow["concept"].str.startswith("CashCashEquivalentsRestrictedCash")
+                       &amp; ~cash_flow["concept"].str.contains("PeriodIncreaseDecrease")]
+    begin, end = float(levels.iloc[0][period]), float(levels.iloc[-1][period])
+    return {"operating": op, "investing": inv, "financing": fin, "fx": fx,
+            "change": change, "begin": begin, "end": end,
+            "flow_gap": op + inv + fin + fx - change, "level_gap": change - (end - begin)}</pre>
+
+<p>The balance check uses the identity assets = liabilities + equity. Lilly reports current and noncurrent liabilities but no total, so the function adds the two when there is no <code>Liabilities</code> line.</p>
+
+<p>The cash check uses two identities. The three groups of cash flow plus the exchange-rate effect must equal the change in cash. That change must also equal ending cash minus beginning cash. Both use the same concept name for beginning and ending cash, so the function takes the first and last rows in statement order.</p>
+
+<p>To test both checks on a small statement with known numbers, run:</p>
+
+<pre class="aligned code" data-lang="bash">pytest tests/test_fundamentals.py</pre>
+
+<p>To run the checks on Lilly, run Steps 3 and 4. The output, in billions of dollars, is similar to the following:</p>
+
+<pre class="aligned code">             2024-12-31  2023-12-31
+assets          78.7149     64.0063
+liabilities     64.4433     53.1426
+equity          14.2716     10.8637
+gap              0.0000      0.0000
+           2024-12-31  2023-12-31
+operating      8.8179      4.2401
+investing     -9.3015     -7.1527
+financing      1.2301      3.4956
+fx            -0.2967      0.1686
+change         0.4498      0.7516
+begin          2.8186      2.0670
+end            3.2684      2.8186
+flow_gap       0.0000      0.0000
+level_gap      0.0000      0.0000</pre>
+
+<p>Every gap is zero, in both years. Your reader takes the right numbers from the right rows.</p>
+
+<p>The balance sheet also says something about the business. Equity is $14.27 billion against $78.71 billion of assets: Lilly finances most of its assets with liabilities, not with shareholders' money. Equity is small partly because buybacks and dividends have returned much of the company's past earnings to shareholders.</p>
+
+<h2 id="follow-revenue-to-cash-for-shareholders">Follow revenue to cash for shareholders</h2>
+
+<p><strong>Free cash flow</strong> is operating cash flow minus capital expenditure: the cash the business generates after paying for the factories and equipment it needs. It is what is available for dividends and buybacks without borrowing. Add the last function to <code>edgelab/fundamentals.py</code>:</p>
+
+<pre class="aligned code" data-lang="python">def shareholder_cash(income, cash_flow, period):
+    revenue = line(income, "Revenue", period)
+    net_income = line(income, "NetIncome", period)
+    operating = line(cash_flow, "NetCashProvidedByUsedInOperatingActivities", period)
+    capex = line(cash_flow, "CapitalExpenses", period)
+    dividends = line(cash_flow, "CommonDividendsPaid", period)
+    buybacks = line(cash_flow, "PaymentsForRepurchaseOfCommonStock", period)
+    fcf = operating + capex
+    return pd.Series({
+        "revenue": revenue,
+        "net income": net_income,
+        "net margin": net_income / revenue,
+        "operating cash flow": operating,
+        "capital expenditure": -capex,
+        "free cash flow": fcf,
+        "dividends paid": -dividends,
+        "buybacks": -buybacks,
+        "paid out / free cash flow": -(dividends + buybacks) / fcf,
+    })</pre>
+
+<p>The cash flow statement reports money paid out as negative numbers. The function flips the signs, so every line in the summary reads as a positive amount. It finds dividends by edgartools' standard name, <code>CommonDividendsPaid</code>, because companies tag them differently: Lilly as <code>PaymentsOfDividends</code>, Pfizer as <code>PaymentsOfOrdinaryDividends</code>.</p>
+
+<p>Before you run Step 5, write a prediction in your journal: in 2024, did Lilly pay its shareholders more or less than its free cash flow?</p>
+
+<p>To follow the cash, run Step 5. The output is similar to the following:</p>
+
+<pre class="aligned code">                           2024-12-31  2023-12-31
+revenue                       45.0427     34.1241
+net income                    10.5900      5.2404
+net margin                     0.2351      0.1536
+operating cash flow            8.8179      4.2401
+capital expenditure            5.0578      3.4476
+free cash flow                 3.7601      0.7925
+dividends paid                 4.6804      4.0693
+buybacks                       2.5000      0.7500
+paid out / free cash flow      1.9096      6.0811</pre>
+
+<p>Follow the 2024 column down:</p>
+
+<ul>
+<li>Of $45.04 billion of revenue, $10.59 billion became net income: a 23.5% margin.</li>
+<li>Operating cash flow was $8.82 billion, $1.77 billion less than net income. Receivables and inventories grew, which is cash tied up by fast growth.</li>
+<li>Capital expenditure took $5.06 billion, up from $3.45 billion in 2023.</li>
+<li>That left $3.76 billion of free cash flow.</li>
+<li>Lilly paid out $7.18 billion: $4.68 billion in dividends and $2.50 billion in buybacks. That is 1.91 times free cash flow.</li>
+</ul>
+
+<p>The difference came from financing: the financing line in Step 4 is a net inflow of $1.23 billion, after paying for the dividends and buybacks. In 2023 the payout was 6.08 times free cash flow. For two years, Lilly paid shareholders more than its business generated in free cash, and financed the rest.</p>
+
+<p>From the outside, the dividend kept rising and buybacks grew. Only the free cash flow shows that borrowing paid for part of them.</p>
+
+<h3 id="what-free-cash-flow-leaves-out">What free cash flow leaves out</h3>
+
+<p>Operating cash flow minus capital expenditure is the textbook definition, and the one this workshop uses. For a drug company it leaves out two large uses of cash. Lilly buys drug candidates from other companies before they reach the market, as <strong>acquired in-process research and development</strong>. Net income counts that cost as an expense, but the cash flow statement adds it back in operating cash flow and reports the payment under investing. Lilly also buys whole companies. To see both, run Step 6. The output is similar to the following:</p>
+
+<pre class="aligned code">free cash flow                 3.7601
+purchases of in-process R&amp;D    3.3458
+acquisitions of businesses     0.9477
+free cash flow after both     -0.5334
+dtype: float64</pre>
+
+<p>After paying for the drugs and companies it bought, Lilly's 2024 free cash flow was −$0.53 billion. Which definition is right depends on the question. Buying pipelines is part of how a large drug company stays in business, so for valuation the stricter number is the more honest one. Session 6 uses the textbook definition and shows how much the answer depends on that choice.</p>
+
+<h2 id="exercises">Exercises</h2>
+
+<ol>
+<li>Run Steps 2 to 6 for fiscal 2025 with <code>FU.annual_report("LLY", 2025)</code>, and set <code>P, P0 = "2025-12-31", "2024-12-31"</code>. When was it filed, and how did free cash flow change?</li>
+<li>Run the same checks on Pfizer (PFE), which also files a 10-K under US accounting rules. Then try Merck (MRK). Which check fails, and why? Extend <code>balance_check</code> to use the reported total of liabilities and equity, <code>LiabilitiesAndStockholdersEquity</code>, when no total for liabilities exists. Novo Nordisk is harder: it files a 20-F under international accounting standards, in Danish kroner, so the US concept names do not apply.</li>
+<li>Find the revenue lines for single products. They are in the income statement's dimensional rows, which <code>statement</code> drops. Read them from <code>fin.income_statement().to_dataframe()</code> where <code>dimension</code> is true.</li>
+<li>Compute capital expenditure as a share of revenue for 2023 and 2024. What does the change say about the company's plans?</li>
+</ol>
+
+<h2 id="commit-your-work">Commit your work</h2>
+
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
+git commit -m "Session 5: statements from SEC filings, identity checks and free cash flow"</pre>
+
+<h2 id="check-your-understanding">Check your understanding</h2>
+
+<div class="problems">
+<div class="prob">
+<p class="pnum">Question 1</p>
+<p>Why does a backtest use a 10-K's filing date rather than the end of its fiscal year?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>Nobody outside the company had the numbers at the fiscal year end. By the filing date they were certainly public. The earnings release on Form 8-K usually came a few weeks earlier, so the filing date is late but never early.</p>
+</div></details>
+</div>
+<div class="prob">
+<p class="pnum">Question 2</p>
+<p>In 2024, Lilly's net income was $10.59 billion and its operating cash flow $8.82 billion. Give one reason operating cash flow can be lower.</p>
+<details><summary>Answer</summary><div class="sol">
+<p>Growing working capital: Lilly's receivables and inventories grew, which ties up cash that net income counts as earned.</p>
+</div></details>
+</div>
+<div class="prob">
+<p class="pnum">Question 3</p>
+<p>The balance check returns a gap of zero. What does that verify?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>That your reader took the right rows and columns. The company's own statements balance by construction, so a nonzero gap would be a bug in your code.</p>
+</div></details>
+</div>
+</div>
+
+<h2 id="summary">Summary</h2>
+
+<ul>
+<li>10-K statements are XBRL data. edgartools reads them from SEC EDGAR, which requires you to identify yourself.</li>
+<li>The filing date, February 19, 2025 for Lilly's fiscal 2024 report, is the conservative date by which the numbers were public. The earnings release on Form 8-K came 13 days earlier.</li>
+<li>The balance sheet balanced and the cash flows reconciled to the dollar, in both years.</li>
+<li>In 2024, Lilly turned $45.04 billion of revenue into $3.76 billion of free cash flow and paid shareholders $7.18 billion, 1.91 times as much.</li>
+<li>After $3.35 billion for acquired in-process research and development and $0.95 billion for acquisitions, free cash flow was −$0.53 billion.</li>
+</ul>
+
+<h2 id="next-session">Next session</h2>
+
+<p>In Session 6, you value Lilly on its filing date. You run a discounted cash flow model backward, from the market price to the growth in free cash flow that the price required.</p>
+
+<nav class="chapnav" aria-label="Previous and next chapter">
+<a class="prev" href="session-04.html" rel="prev" data-part="Module I · What you already own"><span>Previous</span>4 · Edge, expectancy and uncertainty</a>
+<a class="next" href="session-06.html" rel="next"><span>Next</span>6 · Discounting and the expectations in a price</a>
+</nav>
+
+</div>
+</main>
+</div>
+<script src="assets/book.js"></script>
+
+</body>
+</html>

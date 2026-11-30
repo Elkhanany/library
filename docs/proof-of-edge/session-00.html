@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--PWA-->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../assets/pwa.css">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/icon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Proof of Edge">
+<meta name="theme-color" content="#f5f7f7">
+<script>(function(){var d=document.documentElement;var t='';try{t=JSON.parse(localStorage.getItem('library:v1')||'{}').look||localStorage.getItem('nmt-theme')||''}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';d.setAttribute('data-theme',t);d.classList.add('js');if(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches)d.classList.add('standalone');})();</script>
+<script src="../assets/pwa.js" defer></script>
+<!--/PWA-->
+<title>0 Set up the lab and see how quants work — Proof of Edge</title>
+<meta name="description" content="Session 0 of Proof of Edge: Set up the lab and see how quants work.">
+
+<link rel="stylesheet" href="assets/book.css">
+<!--NAVCSS-->
+<link rel="stylesheet" href="../assets/nav.css">
+<!--/NAVCSS-->
+</head>
+<body>
+<!--NAV-->
+<a class="skip" href="#text">Skip to text</a>
+<nav class="topnav" aria-label="Library" data-book="proof-of-edge">
+  <a class="nav-brand" href="index.html">Proof of Edge</a>
+  <button class="nav-menu" type="button" aria-expanded="false" aria-controls="nav-dest" hidden>Menu</button>
+  <div class="topnav-links" id="nav-dest">
+    <a href="contents.html">Contents</a>
+  </div>
+  <a class="up" href="../index.html">Library</a>
+  <button class="nav-theme" type="button" aria-pressed="false" aria-label="Dark theme" title="Switch to dark" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+</nav>
+<!--/NAV-->
+<div class="wrap">
+<nav class="sidebar" aria-label="Chapter sections">
+  <a class="sb-home" href="contents.html#sec-0">← Module 0 · Setup</a>
+  <div class="sb-folio"><span class="sb-prev" aria-hidden="true"></span><p class="sb-title"><span class="sb-at">Session 0 ·</span> <span class="sb-at">1 of 21 written</span></p><a class="sb-next" href="session-01.html" aria-label="Next chapter: 1 · Open the account" title="Next chapter: 1 · Open the account (→)">1 ›</a></div>
+  <div id="sb-toc"><a href="#objectives">Objectives</a><a href="#before-you-begin">Before you begin</a><a href="#how-the-workshop-runs">How the workshop runs</a><a href="#how-professional-quants-describe-the-work">How professional quants describe the work</a><a href="#install-the-tools">Install the tools</a><a href="#create-the-project">Create the project</a><a href="#install-the-libraries">Install the libraries</a><a href="#run-the-tests">Run the tests</a><a href="#open-a-notebook">Open a notebook</a><a href="#start-a-research-journal">Start a research journal</a><a href="#sources">Sources</a><a href="#check-your-understanding">Check your understanding</a><a href="#summary">Summary</a><a href="#next-session">Next session</a></div>
+</nav>
+<main class="main" id="text">
+<div class="col">
+
+<p class="eyebrow">Module 0 · Setup · Session 0</p>
+
+<h1>Set up the lab and see how quants work</h1>
+
+<p>This workshop teaches quantitative trading the way research teams practice it: in code, with standard open-source libraries, with tests, and with every decision written down. You build a small research toolkit, <code>edgelab</code>, one module per session. You use it to decide what a real $100,000 portfolio should hold.</p>
+
+<p>In this session, you set up the tools and the project. You also see the workflow that practitioners describe, so that every later session has a place in it.</p>
+
+<h2 id="objectives">Objectives</h2>
+
+<ul>
+<li>Install Python, Git and an editor, and create the <code>my-edge</code> project.</li>
+<li>Install the workshop's libraries in an isolated environment.</li>
+<li>Run the test suite and read what a failing test tells you.</li>
+<li>Start a research journal.</li>
+<li>Place the workshop's sessions in the workflow professional quants describe.</li>
+</ul>
+
+<h2 id="before-you-begin">Before you begin</h2>
+
+<ul>
+<li>You need a computer running macOS, Linux or Windows, and permission to install software.</li>
+<li>You do not need programming experience. Each session gives the code in full and explains it. You type it, run it and test it.</li>
+<li>Allow about 90 minutes.</li>
+</ul>
+
+<h2 id="how-the-workshop-runs">How the workshop runs</h2>
+
+<p>Each session follows the same loop. It is the research loop of a quant desk, compressed:</p>
+
+<ol>
+<li><strong>Question.</strong> One decision about the $100,000 account.</li>
+<li><strong>Model.</strong> The mathematics, derived, with every symbol defined.</li>
+<li><strong>Library.</strong> The standard open-source implementation, and what it assumes.</li>
+<li><strong>Verify the library.</strong> A known-answer test: reproduce the library's result another way before you trust it.</li>
+<li><strong>Confirm the edge.</strong> The statistical test the result must pass, with every trial counted.</li>
+<li><strong>Decide.</strong> The ledger changes, or does not, and the reason goes in your journal.</li>
+</ol>
+
+<p>The code lives in two places, on purpose. Logic goes in the <code>edgelab</code> package, where tests check it. Notebooks only load data, call <code>edgelab</code> and print results. Research teams describe notebooks as the place where work starts and modules as the place it has to end up. Running cells out of order leaves a notebook in a state that nobody can reproduce, so this workshop keeps notebooks thin from the first day.</p>
+
+<h2 id="how-professional-quants-describe-the-work">How professional quants describe the work</h2>
+
+<p>The workflow below comes from talks by practitioners, collected for this workshop. Each source is listed at the end of the session with how its content was checked.</p>
+
+<ol>
+<li><strong>Start from a question.</strong> In Jane Street's 2025 talk on machine learning and markets, the process has four stages: exploration, data collection, modeling and productionization. It starts from a concrete question about the data, not from a model.</li>
+<li><strong>Clean the data first, point in time.</strong> The same talk describes fixing stock splits and ticker changes, building universes as they existed on each date, and cleaning a small sample by hand before scaling up. Session 10 is about this.</li>
+<li><strong>Fit the simplest model first.</strong> Start with linear regression and add complexity only as the features justify it. Sessions 3 and 27 follow that order.</li>
+<li><strong>Count every trial.</strong> Campbell Harvey argues that a new factor needs a t-statistic of about 3, not 2, because of how many tests the field has run. Marcos López de Prado argues for deflating a Sharpe ratio by the number of trials and for purging overlapping data from cross-validation. Sessions 4, 12 and 13 put both into code.</li>
+<li><strong>Turn forecasts into positions.</strong> In the Jane Street talk, a model that makes predictions is "halfway done" until those predictions become trades. Session 16 builds that step.</li>
+<li><strong>Size, combine and control risk.</strong> Sessions 17 to 20.</li>
+<li><strong>Review, then go live, then monitor.</strong> A summary of a 2021 interview with Russell Korgaonkar, chief investment officer of Man AHL, describes peer review as challenge rather than compliance. It also describes judging research by its live results. Sessions 31 to 33 run that process on the workshop's own candidates.</li>
+</ol>
+
+<p>Two points recur in almost every source. Overfitting and the number of trials are the main way strategies fail. And data work, not modeling, takes most of the time.</p>
+
+<h2 id="install-the-tools">Install the tools</h2>
+
+<ol>
+<li>
+<p>Install Python 3.13 from <a href="https://www.python.org/downloads/">python.org</a>. Do not take the newest version by default: the workshop's pinned libraries install on Python 3.12, 3.13 and 3.14, and vectorbt has no build for 3.15 yet. On Windows, select <strong>Add python.exe to PATH</strong> during installation.</p>
+</li>
+<li>
+<p>Install Git from <a href="https://git-scm.com/downloads">git-scm.com</a>.</p>
+</li>
+<li>
+<p>Install <a href="https://code.visualstudio.com/">Visual Studio Code</a> and two of its extensions, both published by Microsoft: <strong>Python</strong>, and <strong>Jupyter</strong>, which adds the <strong>Run Cell</strong> buttons.</p>
+</li>
+<li>
+<p>Open a terminal. In Visual Studio Code, click <strong>Terminal</strong> &gt; <strong>New Terminal</strong>.</p>
+</li>
+<li>
+<p>Check both installations:</p>
+<pre class="aligned code" data-lang="bash">python3 --version
+git --version</pre>
+<p>On Windows, type <code>python</code> instead of <code>python3</code>. The Python version must be 3.12, 3.13 or 3.14.</p>
+</li>
+<li>
+<p>Tell Git who you are. It records a name and an email address with every commit, and refuses to commit without them:</p>
+<pre class="aligned code" data-lang="bash">git config --global user.name "Your Name"
+git config --global user.email "you@example.com"</pre>
+</li>
+</ol>
+
+<h2 id="create-the-project">Create the project</h2>
+
+<p>The workshop's reference code is in the library repository, in <code>books/proof-of-edge/lab</code>. You copy its structure, keep its tests, and remove the finished modules so that you write them yourself.</p>
+
+<ol>
+<li>
+<p>Clone the repository and copy the lab folder:</p>
+<pre class="aligned code" data-lang="bash">git clone https://github.com/Elkhanany/library.git
+cp -r library/books/proof-of-edge/lab my-edge
+cd my-edge</pre>
+<p>On Windows PowerShell, use <code>Copy-Item -Recurse library\books\proof-of-edge\lab my-edge</code> for the copy.</p>
+</li>
+<li>
+<p>Remove the finished modules, but keep <code>edgelab/__init__.py</code>:</p>
+<pre class="aligned code" data-lang="bash">find edgelab -name "*.py" ! -name "__init__.py" -delete</pre>
+<p>On Windows PowerShell, run <code>Get-ChildItem edgelab\*.py -Exclude __init__.py | Remove-Item</code> instead.</p>
+</li>
+<li>
+<p>Make the folder a Git repository and record the starting point:</p>
+<pre class="aligned code" data-lang="bash">git init
+git add .
+git commit -m "Start the workshop project"</pre>
+</li>
+</ol>
+
+<p>The tests stay. They are the specification you build against: each session's module is finished when its tests pass.</p>
+
+<h2 id="install-the-libraries">Install the libraries</h2>
+
+<p>Install the libraries in a virtual environment, a folder that holds this project's packages and nothing else. A separate environment per project keeps one project's upgrades from breaking another.</p>
+
+<ol>
+<li>
+<p>Create and activate the environment.</p>
+<p>On macOS or Linux:</p>
+<pre class="aligned code" data-lang="bash">python3 -m venv .venv
+source .venv/bin/activate</pre>
+<p>On Windows PowerShell:</p>
+<pre class="aligned code" data-lang="bash">python -m venv .venv
+.venv\Scripts\Activate.ps1</pre>
+<p>If PowerShell refuses to run the script because running scripts is disabled, allow scripts that you create yourself, then activate again:</p>
+<pre class="aligned code" data-lang="bash">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</pre>
+<p>The terminal prompt now starts with <code>(.venv)</code>.</p>
+</li>
+<li>
+<p>Install the project and its development tools:</p>
+<pre class="aligned code" data-lang="bash">pip install -e ".[dev]" -c constraints.txt</pre>
+<p>The <code>-c constraints.txt</code> option installs the exact versions every quoted output in this workshop was produced with. Module I uses pandas, NumPy, SciPy, statsmodels, arch, yfinance, pandas-datareader and Matplotlib. Later modules add edgartools, alphalens, linearmodels, TA-Lib, pykalman, exchange-calendars, vectorbt with its compiler numba, backtesting.py, scikit-learn and skfolio. The tools are pytest, JupyterLab and Jupytext. The download is large, and the first installation can take 10 minutes or more. The <code>-e</code> flag installs <code>edgelab</code> in editable mode, so your changes take effect without reinstalling.</p>
+</li>
+<li>
+<p>Check that the main libraries import:</p>
+<pre class="aligned code" data-lang="bash">python -c "import pandas, statsmodels, arch, yfinance; print('ready')"</pre>
+<p>The output is <code>ready</code>.</p>
+</li>
+</ol>
+
+<h2 id="run-the-tests">Run the tests</h2>
+
+<p>Run the test suite:</p>
+
+<pre class="aligned code" data-lang="bash">pytest</pre>
+
+<p>Every test file fails to load, with errors similar to the following:</p>
+
+<pre class="aligned code">ERROR tests/test_ledger.py - ModuleNotFoundError: No module named 'edgelab.ledger'
+ERROR tests/test_simulate.py - ModuleNotFoundError: No module named 'edgelab.simulate'</pre>
+
+<p>That is the expected starting state. The tests describe modules that do not exist yet. In Session 1 you write <code>data</code>, <code>ledger</code> and <code>returns</code>, and <code>tests/test_ledger.py</code> passes. Each later session makes its own test file pass, until every test passes.</p>
+
+<p>Read one test before you continue. Open <code>tests/test_ledger.py</code> and find <code>test_cannot_overspend</code>. It deposits $100, tries to buy one $300 share, and requires the ledger to refuse. A test states one behavior, in code, so that nobody has to remember it.</p>
+
+<h2 id="open-a-notebook">Open a notebook</h2>
+
+<p>The notebooks are Python files with cells marked <code># %%</code>. Visual Studio Code runs them cell by cell without conversion.</p>
+
+<ol>
+<li>Open <code>notebooks/s01_open_the_account.py</code>.</li>
+<li>Above the first cell, click <strong>Run Cell</strong>.</li>
+<li>If Visual Studio Code asks for a kernel, select the <code>.venv</code> environment.</li>
+</ol>
+
+<p>A cell can run with <code>notebooks/</code> as its working folder. That does not matter: <code>edgelab</code> finds the project's <code>data/cache</code> folder from its own location, so every notebook shares one cache.</p>
+
+<p>The first cell fails with <code>ModuleNotFoundError</code> until you write <code>edgelab/data.py</code> in Session 1.</p>
+
+<p>To work in Jupyter instead, convert the notebooks:</p>
+
+<pre class="aligned code" data-lang="bash">jupytext --to notebook notebooks/*.py
+jupyter lab</pre>
+
+<h2 id="start-a-research-journal">Start a research journal</h2>
+
+<p>Research teams keep a record of every question, test and decision, including the ones that failed. The record is what lets you count your trials honestly in Session 12, and what lets someone else review your work in Session 31.</p>
+
+<ol>
+<li>
+<p>Create a folder named <code>research</code> and a file in it named <code>journal.md</code>.</p>
+</li>
+<li>
+<p>Add the first entry:</p>
+<pre class="aligned code" data-lang="markdown">## Session 0
+
+- Question: What does a $100,000 S&amp;P 500 position earn and risk, 2015 to 2025?
+- Written before testing: I expect about 10% a year with a worst fall of about 30%.
+- Decision: Open the account in Session 1 and measure it.</pre>
+</li>
+<li>
+<p>Commit it:</p>
+<pre class="aligned code" data-lang="bash">git add research
+git commit -m "Start the research journal"</pre>
+</li>
+</ol>
+
+<p>Every session ends with a commit that includes <code>research</code>, so the journal's history is part of the project's history. The registry of trials that Session 12 adds lives in the same folder, for the same reason.</p>
+
+<p>Write the expectation before you run the test, every time. Comparing what you expected with what you found is how you learn how optimistic your own guesses are. The same interview summary describes Man AHL asking researchers to predict the live Sharpe ratio of their signals, for the same reason.</p>
+
+<h2 id="sources">Sources</h2>
+
+<p>Each talk was found on YouTube and its address confirmed. The note says how its content was checked, so you know how much weight to put on it. Watch the talk before you quote it.</p>
+
+<div class="evidence"><div class="ev-scroll"><table class="trials"><thead><tr><th class="c-trial">Speaker</th><th class="c-result">Talk</th><th class="c-endpoint">How the content was checked</th></tr></thead><tbody><tr><td class="c-trial" data-label="Speaker">In Young Cho and Ron Minsky, Jane Street</td><td class="c-result" data-label="Talk"><a href="https://www.youtube.com/watch?v=g7dUgMneyEI">Finding Signal in the Noise: Machine Learning and the Markets</a> (2025)</td><td class="c-endpoint" data-label="How the content was checked">Full transcript</td></tr><tr><td class="c-trial" data-label="Speaker">Campbell Harvey</td><td class="c-result" data-label="Talk"><a href="https://www.youtube.com/watch?v=B05Hs2pAAfE">The Risks of Historical Backtests</a> (2015)</td><td class="c-endpoint" data-label="How the content was checked">The papers the talk is built on</td></tr><tr><td class="c-trial" data-label="Speaker">Marcos López de Prado</td><td class="c-result" data-label="Talk"><a href="https://www.youtube.com/watch?v=BRUlSm4gdQ4">The 7 Reasons Most Machine Learning Funds Fail</a> (2018)</td><td class="c-endpoint" data-label="How the content was checked">The slides and paper the talk is built on</td></tr><tr><td class="c-trial" data-label="Speaker">Russell Korgaonkar, Man AHL</td><td class="c-result" data-label="Talk"><a href="https://www.youtube.com/watch?v=05lb_Un2QsI">Optimizing the Research Process</a> (2021)</td><td class="c-endpoint" data-label="How the content was checked">A third-party summary of the transcript</td></tr><tr><td class="c-trial" data-label="Speaker">Ernest Chan</td><td class="c-result" data-label="Talk"><a href="https://www.youtube.com/watch?v=BhaJVZNpL4M">Financial Machine Learning: A Practitioner's Perspective</a></td><td class="c-endpoint" data-label="How the content was checked">A third-party summary of the transcript</td></tr><tr><td class="c-trial" data-label="Speaker">Robert Carver</td><td class="c-result" data-label="Talk"><a href="https://www.youtube.com/watch?v=s2NSlxHq6Bc">Trading Strategies That Are Designed Not Fitted</a> (2017)</td><td class="c-endpoint" data-label="How the content was checked">Title and description only</td></tr><tr><td class="c-trial" data-label="Speaker">Quantopian Lecture Series</td><td class="c-result" data-label="Talk"><a href="https://www.youtube.com/watch?v=YiDfbYtgUPc">p-Hacking and Multiple Comparisons Bias</a> and <a href="https://www.youtube.com/watch?v=KNCgvjyKrcw">Overfitting</a></td><td class="c-endpoint" data-label="How the content was checked">Title and description only</td></tr><tr><td class="c-trial" data-label="Speaker">Patrick Boyle</td><td class="c-result" data-label="Talk"><a href="https://www.youtube.com/watch?v=EBZVtDZw9ug">What is a Quant Trader?</a></td><td class="c-endpoint" data-label="How the content was checked">A third-party summary of the transcript</td></tr></tbody></table></div></div>
+
+<p>The workshop plan lists the full set of 21 talks and the session each one supports.</p>
+
+<h2 id="check-your-understanding">Check your understanding</h2>
+
+<div class="problems">
+<div class="prob">
+<p class="pnum">Question 1</p>
+<p>Why does the workshop keep logic in <code>edgelab</code> and keep notebooks thin?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>Notebook cells can run in any order and leave a state nobody can reproduce. Code in a module can be tested, and the tests run the same way every time.</p>
+</div></details>
+</div>
+<div class="prob">
+<p class="pnum">Question 2</p>
+<p>Every test fails when you first run <code>pytest</code>. What does that tell you?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>That the modules the tests describe do not exist yet. The tests are the specification. Each session makes its own test file pass.</p>
+</div></details>
+</div>
+<div class="prob">
+<p class="pnum">Question 3</p>
+<p>Why write down what you expect before you run a test?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>So that you can compare your expectation with the result, and learn how optimistic your guesses are. It also stops you from explaining the result after the fact as if you had expected it.</p>
+</div></details>
+</div>
+</div>
+
+<h2 id="summary">Summary</h2>
+
+<ul>
+<li>Each session runs the same loop: question, model, library, verification, confirmation, decision.</li>
+<li>Logic lives in tested modules. Notebooks stay thin.</li>
+<li>The tests are the specification. They fail now and pass as you build.</li>
+<li>Write your expectation before every test, and record every decision in the journal.</li>
+</ul>
+
+<h2 id="next-session">Next session</h2>
+
+<p>In Session 1, you open the account: $100,000 in SPY on January 2, 2015. You write the data loader, the ledger and the return functions, and check your ledger against Yahoo's adjusted prices.</p>
+
+<nav class="chapnav" aria-label="Previous and next chapter">
+<span class="dead"></span>
+<a class="next" href="session-01.html" rel="next" data-part="Module I · What you already own"><span>Next</span>1 · Open the account</a>
+</nav>
+
+</div>
+</main>
+</div>
+<script src="assets/book.js"></script>
+
+</body>
+</html>
