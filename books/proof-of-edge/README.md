@@ -28,7 +28,12 @@ python3 tools/prosecheck.py proof-of-edge
 python3 tools/stylecheck.py proof-of-edge
 ```
 
-The folder has no `book.json`, so the library's site build does not pick it up yet.
+The library site publishes the workshop from these files. `book.json` describes it to the library, and `tools/poe.py`, in the repository's own `tools/`, turns `PLAN.md` and `chapters/` into `curriculum.json` and the session pages in `src/`. Only `src/_landing.html`, the workshop's front page, is written by hand. After a guide or the plan changes, run from the repository root:
+
+```bash
+python3 tools/poe.py                       # add --through N to publish only Sessions 0 to N
+python3 tools/webbuild.py proof-of-edge    # this book's pages, then the shelf, the bar and the app layer
+```
 
 ## Run the reference code
 

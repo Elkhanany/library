@@ -22,6 +22,7 @@ deriving what it uses, and marking what it does not.**
 | **[The Ages of Thought](books/the-ages-of-thought/)** | The same 2,600 years drawn rather than told: ten ages, and a line between two philosophers whenever one read or argued with the other. | atlas built |
 | **[Breast Cancer](books/breast-cancer/)** | Biology, heterogeneity, and the decisions that follow, for oncologists who have to act on both. | 98 chapters, complete |
 | **[The Other End of the Trade](books/the-other-end-of-the-trade/)** | SPX options from the dealer's side: what a market maker takes on with every option, the hedging that forces on it, and the footprint that hedging leaves on the index. Imported from the Dealer Mechanics Lab. | 67 chapters and 54 figures, complete |
+| **[Proof of Edge](books/proof-of-edge/)** | A hands-on workshop in quantitative trading: build a tested Python research toolkit on the standard libraries, and use it to decide what a real $100,000 account should hold. | Sessions 0 to 20 drafted, of 34 |
 
 Each book keeps its own conventions, its own register of what it has taken on trust, and its own
 plans and review reports, because those are properties of a book rather than of the machinery. What
@@ -44,6 +45,9 @@ tools/                the build system, shared by every book
   build.py            assembles src/ fragments into whole pages
   make.py             the offline build   → build/<book>/   (self-contained)
   webbuild.py         the website build   → docs/           (Cloudflare Pages)
+                      Name books to render only those: the other books'
+                      pages stay as they are, and the hub, the bar and the
+                      app layer are still rebuilt over the whole tree.
   nav.py              the library bar, on every page of every book. One
                       producer, so a book cannot offer a page from three of its
                       four fronts. Each book declares what it wants in
@@ -80,6 +84,12 @@ tools/                the build system, shared by every book
                       the book in order; `--import` refreshes the source.
   spxfig.py           tries one of that book's figures on a page of its own, in
                       seconds, with the checks the build and figcheck will apply
+  poe.py              the workshop's front end: PLAN.md's modules and sessions
+                      into a curriculum, and the session guides into fragments,
+                      with code escaped and kept as written. Sessions with no
+                      guide yet are listed as planned. `--through N` holds back
+                      guides after Session N; `--check` asserts both outputs
+                      are current.
 
 shared/
   assets/             the house style — book.css, book.js
@@ -147,6 +157,17 @@ python3 tools/spxfig.py --all                 # every figure, on its own, in bot
 written by `tools/xlsx.py` rather than by a library, so a clone can produce it without installing
 anything.
 
+The workshop, *Proof of Edge*, is written as one markdown guide per session, and its structure is
+read from its `PLAN.md`. Its curriculum and session pages are generated, and one book can be
+rebuilt without rendering the other five:
+
+```bash
+python3 tools/poe.py --through 14             # PLAN.md and chapters/ into curriculum.json and src/
+python3 tools/poe.py --check --through 14     # both are current
+python3 tools/webbuild.py proof-of-edge       # that book's pages, then the hub, the bar and the app layer
+NMT_BOOK=proof-of-edge python3 tools/make.py   # the Dropbox build, which verify.py audits
+```
+
 On Windows, run with `PYTHONUTF8=1`. The chapters contain ⚑ and −, and the platform's default
 encoding is cp1252, which cannot read them.
 
@@ -204,6 +225,10 @@ colour, and it drives the book's own pages: `accent`, `accent_dark`, `ink` and `
 to the shared stylesheet as an override, and the washes behind callouts are derived from them, so
 changing one accent does not mean hand-tuning eight tints. A book whose theme matches what
 `book.css` already declares emits no override at all.
+
+A book whose chapters are not called chapters says what they are called, and the sidebar, the
+contents page and the landing page's part rows use its words: the workshop declares
+`"names": {"chapter": "Session", "chapters": "sessions", "parts": "modules"}`.
 
 Two other keys are the book's own copy rather than the builder's. `blurb` is what the hub shelf
 shows. `arc` is a list of `[kicker, title, blurb]`, one per part, used for the part list on the

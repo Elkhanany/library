@@ -129,7 +129,7 @@ Each module has a goal, objectives you can check, what you build, and a checkpoi
 | Session | Title | Status |
 |---|---|---|
 | 5 | Read a business through its filings | Drafted |
-| 6 | Discounting and the expectations in a price, with an event study of earnings releases | Drafted |
+| 6 | Discounting and the expectations in a price | Drafted |
 | 7 | Fundamental factors | Drafted |
 | 8 | Technical signals as time-series features | Drafted |
 | 9 | Cointegration and pairs (the Kalman filter section is an optional deep dive) | Drafted |
@@ -181,7 +181,7 @@ Each module has a goal, objectives you can check, what you build, and a checkpoi
 |---|---|---|---|---|
 | 15 | Rates, discounting and the cash sleeve | `rates`: yield curve, discount factors, duration and convexity, T-bill sleeve | pandas-datareader (FRED), SciPy | A bond's price from its yield matches the discounted cash flows; duration predicts the price change for a small yield move |
 | 16 | From forecast to position | `positions`: forecast scaling, EWMA volatility targeting, continuous positions, buffering | pandas, NumPy | A volatility-targeted position realizes close to its target on simulated data |
-| 17 | Sharpe, tails, drawdowns, VaR and expected shortfall | additions to `stats` and `risk`: Lo's adjusted Sharpe, √T scaling test, historical and filtered VaR and ES, Kupiec backtest, drawdown distributions | empyrical-reloaded, arch | √T scaling holds on independent returns and fails on autocorrelated ones; VaR breaches on simulated normal data match their expected rate |
+| 17 | Sharpe, tails, drawdowns, value at risk and expected shortfall | additions to `stats` and `risk`: Lo's adjusted Sharpe, √T scaling test, historical and filtered VaR and ES, Kupiec backtest, drawdown distributions | empyrical-reloaded, arch | √T scaling holds on independent returns and fails on autocorrelated ones; VaR breaches on simulated normal data match their expected rate |
 | 18 | Covariance, GARCH, risk models and attribution | `risk`: EWMA and GARCH/GJR forecasts, Ledoit–Wolf shrinkage, PCA factors, factor and idiosyncratic P&L split, orthogonalizing a new signal | arch, skfolio, scikit-learn | GARCH persistence below 1 and long-run variance near the sample variance; principal components reproduce the covariance matrix |
 | 19 | Allocation and constrained optimization | `allocation`: the first combined portfolio; profitability as an exposure, not an edge | skfolio, PyPortfolioOpt, cvxpy | Risk contributions sum to total risk |
 | 20 | Kelly, leverage, margin and regulation | `sizing`: exact discrete Kelly against the quadratic approximation, many-asset Kelly, fractional Kelly; Reg T against portfolio margin | SciPy, cvxpy | For p = 0.55 and b = 1.2, half Kelly 0.013710, full 0.018274, twice −0.000991 |

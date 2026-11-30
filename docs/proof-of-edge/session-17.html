@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--PWA-->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../assets/pwa.css">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/icon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Proof of Edge">
+<meta name="theme-color" content="#f5f7f7">
+<script>(function(){var d=document.documentElement;var t='';try{t=JSON.parse(localStorage.getItem('library:v1')||'{}').look||localStorage.getItem('nmt-theme')||''}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';d.setAttribute('data-theme',t);d.classList.add('js');if(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches)d.classList.add('standalone');})();</script>
+<script src="../assets/pwa.js" defer></script>
+<!--/PWA-->
+<title>17 Sharpe, tails, drawdowns, value at risk and expected shortfall — Proof of Edge</title>
+<meta name="description" content="Session 17 of Proof of Edge: Sharpe, tails, drawdowns, value at risk and expected shortfall.">
+
+<link rel="stylesheet" href="assets/book.css">
+<!--NAVCSS-->
+<link rel="stylesheet" href="../assets/nav.css">
+<!--/NAVCSS-->
+</head>
+<body>
+<!--NAV-->
+<a class="skip" href="#text">Skip to text</a>
+<nav class="topnav" aria-label="Library" data-book="proof-of-edge">
+  <a class="nav-brand" href="index.html">Proof of Edge</a>
+  <button class="nav-menu" type="button" aria-expanded="false" aria-controls="nav-dest" hidden>Menu</button>
+  <div class="topnav-links" id="nav-dest">
+    <a href="contents.html">Contents</a>
+  </div>
+  <a class="up" href="../index.html">Library</a>
+  <button class="nav-theme" type="button" aria-pressed="false" aria-label="Dark theme" title="Switch to dark" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+</nav>
+<!--/NAV-->
+<div class="wrap">
+<nav class="sidebar" aria-label="Chapter sections">
+  <a class="sb-home" href="contents.html#sec-4">← Module IV · From forecast to portfolio</a>
+  <div class="sb-folio"><a class="sb-prev" href="session-16.html" aria-label="Previous chapter: 16 · From forecast to position" title="Previous chapter: 16 · From forecast to position (←)">‹ 16</a><p class="sb-title"><span class="sb-at">Session 17 ·</span> <span class="sb-at">18 of 21 written</span></p><a class="sb-next" href="session-18.html" aria-label="Next chapter: 18 · Covariance, GARCH, risk models and attribution" title="Next chapter: 18 · Covariance, GARCH, risk models and attribution (→)">18 ›</a></div>
+  <div id="sb-toc"><a href="#objectives">Objectives</a><a href="#before-you-begin">Before you begin</a><a href="#two-measures-of-a-bad-day">Two measures of a bad day</a><a href="#write-the-tail-measures">Write the tail measures</a><a href="#does-risk-grow-with-the-square-root-of-time">Does risk grow with the square root of time?</a><a href="#forecast-var-without-looking-ahead">Forecast VaR without looking ahead</a><a href="#backtest-the-forecasts">Backtest the forecasts</a><a href="#candidate-bs-tails">Candidate B's tails</a><a href="#how-deep-could-the-drawdown-have-been">How deep could the drawdown have been?</a><a href="#what-this-means-for-the-account">What this means for the account</a><a href="#exercises">Exercises</a><a href="#commit-your-work">Commit your work</a><a href="#check-your-understanding">Check your understanding</a><a href="#summary">Summary</a><a href="#next-session">Next session</a></div>
+</nav>
+<main class="main" id="text">
+<div class="col">
+
+<p class="eyebrow">Module IV · From forecast to portfolio · Session 17</p>
+
+<h1>Sharpe, tails, drawdowns, value at risk and expected shortfall</h1>
+
+<p>In this session, you measure the bad days. A Sharpe ratio summarizes a whole distribution with two numbers, and the account is hurt by its left tail. You compute value at risk and expected shortfall for SPY four ways, and backtest two forecasts of them day by day, with the tests regulators use. You check whether risk grows with the square root of time, as every annualized number assumes. Then you look at Candidate B's tails, and at how deep the account's drawdown could have been.</p>
+
+<p>The question for the account: <em>how much can the account lose on a bad day, a bad month and a bad decade, and how far can you trust each answer?</em></p>
+
+<h2 id="objectives">Objectives</h2>
+
+<ul>
+<li>Compute historical and normal value at risk (VaR) and expected shortfall (ES), and check them against empyrical-reloaded.</li>
+<li>Test whether volatility scales with the square root of time, and correct an annual Sharpe ratio for autocorrelation with Lo's formula.</li>
+<li>Forecast VaR one day ahead without look-ahead, by historical simulation and by filtered historical simulation with a GJR-GARCH model from arch.</li>
+<li>Backtest a VaR forecast with Kupiec's test of the breach rate and Christoffersen's test of clustering.</li>
+<li>Estimate the distribution of the account's maximum drawdown by bootstrap.</li>
+</ul>
+
+<h2 id="before-you-begin">Before you begin</h2>
+
+<ul>
+<li>Complete Session 16.</li>
+<li>Allow about 2.5 hours.</li>
+<li>You create <code>edgelab/risk.py</code>, and add two functions to <code>edgelab/stats.py</code>.</li>
+<li>The notebook is <code>notebooks/s17_tails.py</code>.</li>
+</ul>
+
+<h2 id="two-measures-of-a-bad-day">Two measures of a bad day</h2>
+
+<p><strong>Value at risk</strong> at level α is the loss that is exceeded with probability 1 − α. A one-day 99% VaR of 3% says that on 1 day in 100, the account should lose more than 3%. It says nothing about how much more.</p>
+
+<p><strong>Expected shortfall</strong> answers that. It is the average loss on the days beyond the VaR:</p>
+
+<p>ES_α = −E[r | r ≤ −VaR_α]</p>
+
+<p>ES is always at least as large as the VaR at the same level. It is also coherent in the sense of Artzner, Delbaen, Eber and Heath (1999): the ES of two positions combined is never more than the sum of their ES. VaR can break that rule, so a diversified book can show a larger VaR than its parts. For both reasons, the Basel Committee's market-risk rules replaced the 99% VaR with a 97.5% ES as the measure for bank capital.</p>
+
+<p>Each measure can be estimated in two simple ways. <strong>Historical</strong> estimates read the quantile and the tail average straight from past returns. <strong>Normal</strong> estimates assume the returns are normal, with the sample mean μ and standard deviation σ:</p>
+
+<p>VaR_α = −(μ + z_(1−α)·σ), ES_α = −(μ − σ·φ(z_(1−α)) / (1 − α))</p>
+
+<p>where z_(1−α) is the normal quantile, −2.326 at 99%, and φ is the normal density. At 99%, the normal ES is 2.665σ.</p>
+
+<h2 id="write-the-tail-measures">Write the tail measures</h2>
+
+<p>Create <code>edgelab/risk.py</code> and start it with the four estimates. Session 20 uses the first two, so both report a loss as a positive fraction of the account:</p>
+
+<pre class="aligned code" data-lang="python">import numpy as np
+import pandas as pd
+from scipy import stats as st
+
+from .returns import max_drawdown
+from .simulate import bootstrap_returns, wealth_paths
+
+
+def historical_var(returns, level=0.99):
+    return float(-np.quantile(returns.dropna(), 1 - level))
+
+
+def historical_es(returns, level=0.99):
+    r = returns.dropna()
+    return float(-r[r &lt;= np.quantile(r, 1 - level)].mean())
+
+
+def normal_var(returns, level=0.99):
+    r = returns.dropna()
+    return float(-(r.mean() + st.norm.ppf(1 - level) * r.std(ddof=1)))
+
+
+def normal_es(returns, level=0.99):
+    r = returns.dropna()
+    tail = 1 - level
+    return float(-(r.mean() - r.std(ddof=1) * st.norm.pdf(st.norm.ppf(tail)) / tail))</pre>
+
+<p>Read <code>test_var_and_es_of_normal_returns</code>. It draws 400,000 normal days with a daily volatility of 1%. All four functions must then return 2.326% for the VaR and 2.665% for the ES, within 2%. On normal data, the historical and normal estimates agree. On real data, they do not.</p>
+
+<p>Before you run Step 1, write in your journal your guess for SPY's one-day 99% VaR over 2015 to 2025. SPY's daily volatility was about 1.1%.</p>
+
+<p>Run Step 1. The output is similar to the following:</p>
+
+<pre class="aligned code">One-day loss, as a fraction of the account, 2015 to 2025
+                95.0%  97.5%  99.0%
+historical VaR 0.0167 0.0232 0.0322
+historical ES  0.0272 0.0349 0.0468
+normal VaR     0.0179 0.0214 0.0255
+normal ES      0.0226 0.0256 0.0293
+
+empyrical-reloaded at 99%: VaR 0.0322 ES 0.0468
+Worst day: 2020-03-16 -0.1094</pre>
+
+<p>empyrical-reloaded gives the same 99% VaR and ES to four decimal places, so the functions pass their library check. Three things stand out:</p>
+
+<ul>
+<li><strong>At 95%, the normal model is close.</strong> It puts the VaR at 1.79% against 1.67% from history.</li>
+<li><strong>At 99%, it is far off.</strong> The historical VaR is 3.22%, and the normal one 2.55%. The normal ES, 2.93%, is below even the historical VaR. Fat tails live beyond the 95% line, which is where a risk measure matters most.</li>
+<li><strong>ES at 97.5% is larger than VaR at 99%.</strong> For normal returns the two are nearly the same, 2.56% against 2.55%. For SPY, the 97.5% ES is 3.49% against a 99% VaR of 3.22%. The Basel switch to ES was not a cosmetic change.</li>
+</ul>
+
+<p>On the worst day, March 16, 2020, SPY fell 10.94%: more than three times the 99% VaR. One day in a hundred is a statement about frequency. It is not a floor under the loss.</p>
+
+<h2 id="does-risk-grow-with-the-square-root-of-time">Does risk grow with the square root of time?</h2>
+
+<p>Every annualized volatility in this workshop multiplies a daily figure by √252. That is right only if returns are independent. If today's return tends to continue tomorrow, risk grows faster than √T. If it tends to reverse, risk grows more slowly.</p>
+
+<p>The <strong>variance ratio</strong> at horizon h compares the variance of h-day returns with h times the variance of one-day returns. It is 1 when returns are independent. Session 8 used the same statistic on prices. Here it answers a risk question: does a monthly loss look like √21 daily losses?</p>
+
+<p>The same issue affects the Sharpe ratio. Andrew Lo (2002) showed that the usual annual Sharpe ratio, the monthly ratio times √12, is biased when monthly returns are autocorrelated. His correction replaces √q, with q = 12, by</p>
+
+<p>η(q) = q / √(q + 2 Σ_(k=1..q−1) (q − k)·ρ_k)</p>
+
+<p>where ρ_k is the autocorrelation at lag k. Positive autocorrelation makes the usual figure too high. Negative autocorrelation makes it too low.</p>
+
+<p>Add both to <code>edgelab/stats.py</code>:</p>
+
+<pre class="aligned code" data-lang="python">def lo_sharpe(returns, rf=0.0, periods=12, lags=None):
+    from statsmodels.tsa.stattools import acf
+
+    ex = _excess(returns, rf)
+    q = periods
+    k_max = q - 1 if lags is None else min(lags, q - 1)
+    rho = acf(ex.to_numpy(), nlags=k_max, fft=False)[1:]
+    eta = q / np.sqrt(q + 2 * sum((q - k) * rho[k - 1] for k in range(1, k_max + 1)))
+    per_period = ex.mean() / ex.std(ddof=1)
+    return {"usual": float(per_period * np.sqrt(q)), "Lo-adjusted": float(per_period * eta),
+            "scale used": float(np.sqrt(q)), "scale corrected": float(eta)}
+
+
+def vol_scaling(returns, horizons=(1, 5, 21, 63), periods=252):
+    from arch.unitroot import VarianceRatio
+
+    logr = np.log1p(returns.dropna())
+    base = logr.std(ddof=1) * np.sqrt(periods)
+    rows = {}
+    for h in horizons:
+        blocks = logr.groupby(np.arange(len(logr)) // h).sum()
+        blocks = blocks.iloc[:-1] if len(logr) % h else blocks
+        vol = blocks.std(ddof=1) * np.sqrt(periods / h)
+        p = np.nan if h == 1 else float(VarianceRatio(logr.cumsum().to_numpy(), lags=h).pvalue)
+        rows[h] = {"annualized vol": vol, "variance ratio": (vol / base) ** 2, "p-value": p}
+    return pd.DataFrame(rows).T.rename_axis("horizon")</pre>
+
+<p><code>vol_scaling</code> sums log returns over non-overlapping blocks of h days, then annualizes each horizon's volatility. If √T holds, every row shows the same number. Its p-value comes from arch's variance-ratio test, which allows for volatility that changes over time.</p>
+
+<p>Read <code>test_vol_scales_with_root_t_only_without_autocorrelation</code>. It simulates 20,000 days twice. With independent returns, the 20-day variance ratio is within 0.1 of 1, and the test does not reject. With an autocorrelation of 0.3, the ratio approaches its theoretical value of (1 + ρ)/(1 − ρ) = 1.86, and the test rejects with a p-value below 0.001.</p>
+
+<p>Run Step 2. The output is similar to the following:</p>
+
+<pre class="aligned code">         annualized vol  variance ratio  p-value
+horizon                                         
+1                0.1783          1.0000      NaN
+5                0.1626          0.8312   0.2016
+21               0.1442          0.6539   0.3960
+63               0.1553          0.7584   0.2534
+
+SPY's monthly excess returns, first three autocorrelations: -0.145 -0.137 0.022
+              usual  Lo-adjusted  scale used  scale corrected
+all 11 lags  0.7867       1.0384      3.4641           4.5724
+first 2 lags 0.7867       1.1045      3.4641           4.8636</pre>
+
+<p>Measured from monthly returns, SPY's annual volatility was 14.42%, against 17.83% from daily returns. The variance ratio is 0.65: monthly risk was about two thirds of what √21 daily risk implies. Monthly returns had autocorrelations of −0.145 and −0.137 at the first two lags, so Lo's correction raises the annual Sharpe ratio from 0.79 to between 1.04 and 1.10.</p>
+
+<p>Do not adopt either number. None of the variance-ratio p-values is below 0.2, so the evidence for reversal is weak. Session 2 found the same pattern, and traced most of it to the spring of 2020, when a crash and its recovery followed each other within weeks. A single episode can make a decade look mean-reverting. Report both Sharpe ratios, and say why they differ.</p>
+
+<h2 id="forecast-var-without-looking-ahead">Forecast VaR without looking ahead</h2>
+
+<p>A VaR computed from the whole sample, as in Step 1, describes the past. A risk manager needs a forecast: tomorrow's VaR, from data up to today. Two forecasts are common.</p>
+
+<ul>
+<li><strong>Historical simulation</strong> takes the 1% quantile of the last 500 days. It is simple, and it adapts slowly: a calm year sits in the window long after markets have turned.</li>
+<li><strong>Filtered historical simulation</strong>, from Giovanni Barone-Adesi, Kostas Giannopoulos and Les Vosper (1999), fits a volatility model first. It divides each past return by that day's model volatility, giving standardized shocks with fat tails but no volatility clustering. Tomorrow's VaR is tomorrow's forecast volatility times the 1% quantile of those shocks. The tail shape comes from history, and the scale from today.</li>
+</ul>
+
+<p>The volatility model is GJR-GARCH(1,1), fitted by arch. Session 18 explains it in full. Here it supplies one number a day: tomorrow's volatility.</p>
+
+<p>Add the forecasts and a breach counter to <code>edgelab/risk.py</code>:</p>
+
+<pre class="aligned code" data-lang="python">def rolling_var(returns, level=0.99, window=500, method="historical"):
+    f = {"historical": historical_var, "normal": normal_var}[method]
+    past = returns.rolling(window).apply(lambda x: f(pd.Series(x), level), raw=True)
+    return past.shift(1).dropna().rename(f"{method} VaR")
+
+
+def filtered_var(returns, level=0.99, min_obs=500, refit_every=21):
+    from arch import arch_model
+
+    pct = returns.dropna() * 100
+    am = arch_model(pct, mean="Constant", vol="GARCH", p=1, o=1, q=1, dist="normal")
+    out = []
+    for start in range(min_obs, len(pct), refit_every):
+        res = am.fit(last_obs=pct.index[start], disp="off")
+        z = res.std_resid.dropna()
+        q = np.quantile(z, 1 - level)
+        stop = min(start + refit_every, len(pct))
+        fc = res.forecast(horizon=1, start=pct.index[start - 1], reindex=False)
+        sigma = np.sqrt(fc.variance["h.1"].iloc[: stop - start].to_numpy())
+        var = -(res.params["mu"] + sigma * q) / 100
+        out.append(pd.Series(var, index=pct.index[start:stop]))
+    return pd.concat(out).rename("filtered VaR")
+
+
+def breaches(returns, var):
+    both = pd.concat({"r": returns, "var": var}, axis=1).dropna()
+    return (both["r"] &lt; -both["var"]).rename("breach")</pre>
+
+<p>Two lines in <code>rolling_var</code> and <code>filtered_var</code> keep the forecasts honest. In <code>rolling_var</code>, <code>shift(1)</code> moves each window's VaR to the next day. In <code>filtered_var</code>, <code>last_obs</code> is exclusive in arch: a fit with <code>last_obs</code> at day t uses returns up to day t − 1. The forecast made on day t − 1 is the one compared with day t. The model is refitted every 21 trading days, about once a month, on all the data so far. Between refits, its parameters stay fixed, but its volatility updates every day.</p>
+
+<p>Read <code>test_filtered_var_does_not_look_ahead</code>. It runs the forecast on 800 simulated days, then multiplies every return from day 650 onward by 5 and runs it again. The forecasts up to day 650 must not change, and the later ones must. A test like this is the only reliable way to know a rolling forecast does not peek.</p>
+
+<h2 id="backtest-the-forecasts">Backtest the forecasts</h2>
+
+<p>A 99% VaR should be breached on 1% of days. Over n days with x breaches, Paul Kupiec's (1995) proportion-of-failures test compares the expected rate p = 0.01 with the observed rate x/n by a likelihood ratio:</p>
+
+<p>LR = −2·[(n − x)·ln(1 − p) + x·ln p] + 2·[(n − x)·ln(1 − x/n) + x·ln(x/n)]</p>
+
+<p>Under the null that the rate is right, LR is chi-squared with one degree of freedom. Kupiec's test only counts. A forecast can have the right number of breaches, all bunched in one bad month. Peter Christoffersen's (1998) independence test checks for that. It compares the chance of a breach on the day after a breach with the chance after a quiet day.</p>
+
+<p>Add both tests to <code>edgelab/risk.py</code>:</p>
+
+<pre class="aligned code" data-lang="python">def kupiec_test(hits, level=0.99):
+    n, x, p = len(hits), int(hits.sum()), 1 - level
+    observed = x / n
+
+    def loglik(rate):
+        if rate in (0.0, 1.0):
+            return 0.0 if x in (0, n) else -np.inf
+        return (n - x) * np.log(1 - rate) + x * np.log(rate)
+
+    lr = -2 * (loglik(p) - loglik(observed))
+    return {"days": n, "breaches": x, "expected": n * p, "rate": observed,
+            "LR": lr, "p-value": float(st.chi2.sf(lr, 1))}
+
+
+def christoffersen_test(hits):
+    h = hits.astype(int).to_numpy()
+    prev, curr = h[:-1], h[1:]
+    n00, n01 = np.sum((prev == 0) &amp; (curr == 0)), np.sum((prev == 0) &amp; (curr == 1))
+    n10, n11 = np.sum((prev == 1) &amp; (curr == 0)), np.sum((prev == 1) &amp; (curr == 1))
+    p01, p11 = n01 / max(n00 + n01, 1), n11 / max(n10 + n11, 1)
+    p = (n01 + n11) / (n00 + n01 + n10 + n11)
+
+    def ll(counts_probs):
+        return sum(c * np.log(q) for c, q in counts_probs if c &gt; 0)
+
+    lr = -2 * (ll([(n00 + n10, 1 - p), (n01 + n11, p)])
+               - ll([(n00, 1 - p01), (n01, p01), (n10, 1 - p11), (n11, p11)]))
+    return {"breach after a breach": p11, "breach after a quiet day": p01,
+            "LR": float(lr), "p-value": float(st.chi2.sf(lr, 1))}</pre>
+
+<p><code>test_kupiec_on_a_hand_computed_case</code> checks the formula on 5 breaches in 250 days. Worked by hand, LR is 1.9568 and the p-value 0.1618. Five breaches in a year is also where the Basel Committee's 1996 backtesting rules move a bank from the green zone to the yellow. Ten or more is red. <code>test_breaches_on_normal_data_match_the_expected_rate</code> runs the historical forecast on 6,000 simulated normal days. The breach rate must fall between 0.7% and 1.3%, and Kupiec's test must not reject.</p>
+
+<p>Before you run Step 3, write in your journal how many breaches you expect from each forecast over the 2,265 days from December 2016 to 2025, and in which years.</p>
+
+<p>Run Step 3. The output is similar to the following:</p>
+
+<pre class="aligned code">Forecasts from 2016-12-28 to 2025-12-31
+                           days  breaches  expected   rate     LR  p-value
+historical, 500 days 2,265.0000   38.0000   22.6500 0.0168 8.7297   0.0031
+filtered, GJR-GARCH  2,265.0000   30.0000   22.6500 0.0132 2.1864   0.1392
+                      clustering breach after a breach  clustering breach after a quiet day  clustering p-value
+historical, 500 days                            0.1316                               0.0148              0.0003
+filtered, GJR-GARCH                             0.0333                               0.0130              0.4148
+
+Breaches by year
+date                  2016  2017  2018  2019  2020  2021  2022  2023  2024  2025
+historical, 500 days     0     0    10     1    11     0     8     0     2     6
+filtered, GJR-GARCH      0     3     6     3     3     4     3     1     4     3</pre>
+
+<p>The historical forecast fails both tests.</p>
+
+<ul>
+<li><strong>Too many breaches.</strong> It was breached 38 times against 22.65 expected. Kupiec's test rejects it, with a p-value of 0.0031.</li>
+<li><strong>Bunched breaches.</strong> After a breach, the next day was breached 13.16% of the time, against 1.48% after a quiet day. Christoffersen's test rejects independence, with a p-value of 0.0003.</li>
+<li><strong>The wrong years.</strong> It took 10 breaches in 2018 and 11 in 2020, both in the Basel red zone, and none in 2017, 2021 or 2023. A 500-day window remembers calm for two years, then learns about a storm only after it has hit.</li>
+</ul>
+
+<p>The filtered forecast was breached 30 times. That is still more than 22.65, but Kupiec's test does not reject it, with a p-value of 0.14. Its breaches do not cluster, and they spread across the years, from 1 to 6 a year. Scaling the shocks by current volatility is what fixed it.</p>
+
+<h2 id="candidate-bs-tails">Candidate B's tails</h2>
+
+<p>Candidate B trades once a month, so its tails are monthly. Run Step 4. The output is similar to the following:</p>
+
+<pre class="aligned code">Months: 2016-02-29 to 2025-12-31 (119)
+skew                    -0.1644
+kurtosis (normal = 3)    3.5598
+95% VaR, one month       0.0233
+95% ES, one month        0.0319
+normal 95% VaR           0.0230
+worst month             -0.0406
+dtype: float64
+              usual  Lo-adjusted  scale used  scale corrected
+all 11 lags  0.1560       0.1672      3.4641           3.7131
+first 2 lags 0.1560       0.1512      3.4641           3.3568</pre>
+
+<p>B's monthly returns are close to normal. The skew is −0.16, and the kurtosis is 3.56 against 3 for the normal distribution. Its 95% monthly VaR is 2.33% from history and 2.30% from the normal formula. Its worst month lost 4.06%.</p>
+
+<p>Do not read a 99% tail from these data. A 1% quantile of 119 months rests on one month. At the 95% level, the estimate rests on six. Monthly strategies need longer histories, or simulation, to say anything about their extremes.</p>
+
+<p>B's autocorrelations are small, so Lo's correction moves its Sharpe ratio only from 0.156 to between 0.151 and 0.167. Autocorrelation is not why B's edge is uncertain. Its short history is.</p>
+
+<h2 id="how-deep-could-the-drawdown-have-been">How deep could the drawdown have been?</h2>
+
+<p>A maximum drawdown is the largest fall from a peak. The account had one decade, so it has one drawdown: −33.72%, in 2020. That number is a single draw from a distribution. The stationary bootstrap from Session 2 can show the distribution.</p>
+
+<p>Add the last function to <code>edgelab/risk.py</code>:</p>
+
+<pre class="aligned code" data-lang="python">def drawdown_distribution(returns, n_days, n_paths=2000, seed=None):
+    paths = wealth_paths(bootstrap_returns(returns, n_days, n_paths, seed=seed))
+    return np.array([max_drawdown(pd.Series(p)) for p in paths])</pre>
+
+<p><code>test_drawdowns_of_a_series_that_only_rises_are_zero</code> checks the edge case: a series that only rises has no drawdown on any path.</p>
+
+<p>Run Step 5. It simulates 2,000 eleven-year histories from SPY's own days. The output is similar to the following:</p>
+
+<pre class="aligned code">Realized maximum drawdown, 2015 to 2025: -0.3372
+5%    -0.4740
+25%   -0.3678
+50%   -0.3095
+75%   -0.2515
+95%   -0.1876
+Name: bootstrapped 11-year maximum drawdowns, dtype: float64
+Share of paths with a deeper drawdown: 0.3625</pre>
+
+<p>The realized drawdown was ordinary. In 36.25% of the simulated decades, the drawdown was deeper. The median was −30.95%, and 1 decade in 20 fell by 47.40% or more.</p>
+
+<p>These paths reuse 2015 to 2025, so they include the 2020 crash but not 2008, when SPY fell more than 50%. Treat −47% as a floor for planning, not a worst case. Session 30 replays 2008 directly.</p>
+
+<h2 id="what-this-means-for-the-account">What this means for the account</h2>
+
+<p>The draft memo at the end of this module needs a VaR, an ES and a stress result for each way of sizing the portfolio. This session settles how to produce them:</p>
+
+<ul>
+<li><strong>Report ES alongside VaR,</strong> at 97.5% or 99%. VaR says how often. ES says how much.</li>
+<li><strong>Use a forecast that scales with current volatility.</strong> The 500-day historical VaR failed its backtest in exactly the years it mattered.</li>
+<li><strong>State the horizon.</strong> SPY's monthly risk was smaller than √21 times its daily risk in this decade. That gap is weak evidence, so neither scaling is safe without saying which you used.</li>
+<li><strong>Plan for a drawdown worse than the one you saw.</strong> The account's −34% was a typical decade's drawdown, not a bad one.</li>
+</ul>
+
+<h2 id="exercises">Exercises</h2>
+
+<ol>
+<li>Rerun Step 3 with a 250-day window for historical simulation. Does a shorter memory fix the clustering, or only change which years fail?</li>
+<li>Change the filtered forecast's refit interval from 21 days to 63 and to 5. How much do the breach count and the p-values move? What does that say about how much the parameters matter compared with the daily volatility update?</li>
+<li>Compute the 97.5% ES forecast with filtered historical simulation. Write <code>filtered_es</code> by averaging the standardized shocks beyond their 2.5% quantile.</li>
+<li>Repeat Step 5 for Candidate B, using its monthly returns and 119-month paths. How does B's drawdown distribution compare with SPY's?</li>
+<li>Before you run it, predict whether Step 2 on SPY's 2015 to 2019 returns alone shows the same variance ratio. Then run it.</li>
+</ol>
+
+<h2 id="commit-your-work">Commit your work</h2>
+
+<pre class="aligned code" data-lang="bash">git add edgelab tests notebooks research
+git commit -m "Session 17: VaR and ES, their backtests, the square-root-of-time test and drawdown distributions"</pre>
+
+<h2 id="check-your-understanding">Check your understanding</h2>
+
+<div class="problems">
+<div class="prob">
+<p class="pnum">Question 1</p>
+<p>A strategy's 99% one-day VaR is 2%. A manager says the strategy cannot lose more than 2% on a normal day. What is wrong with that reading?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>VaR is a frequency, not a cap. It says the loss exceeds 2% on about 1 day in 100, and nothing about how far. The expected shortfall answers that. For SPY, the 99% ES was 4.68% against a VaR of 3.22%, and the worst day lost 10.94%.</p>
+</div></details>
+</div>
+<div class="prob">
+<p class="pnum">Question 2</p>
+<p>A VaR forecast has exactly the expected number of breaches, and Kupiec's test does not reject it. Why might it still be a bad forecast?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>The breaches may cluster. Kupiec's test only counts them. If they all fall in a few weeks, the forecast was wrong in exactly the periods when losses were largest. Christoffersen's test checks whether a breach makes the next one more likely. The 500-day historical VaR failed it.</p>
+</div></details>
+</div>
+<div class="prob">
+<p class="pnum">Question 3</p>
+<p>SPY's monthly returns had negative autocorrelation in this decade, and Lo's correction raised the annual Sharpe ratio from 0.79 to 1.04. Why not report 1.04?</p>
+<details><summary>Answer</summary><div class="sol">
+<p>The autocorrelation is weakly measured. The variance-ratio tests did not reject independence at any horizon, with p-values from 0.20 to 0.40, and much of the effect comes from the crash and recovery of 2020. Report both figures with that caveat.</p>
+</div></details>
+</div>
+</div>
+
+<h2 id="summary">Summary</h2>
+
+<ul>
+<li>Over 2015 to 2025, SPY's one-day 99% VaR was 3.22% from history and 2.55% from a normal model. Its 99% ES was 4.68%. The normal model is close at 95% and badly short at 99%.</li>
+<li>SPY's 97.5% ES of 3.49% exceeded its 99% VaR of 3.22%. For normal returns, the two are nearly equal.</li>
+<li>SPY's annualized volatility was 17.83% from daily returns and 14.42% from monthly returns, a variance ratio of 0.65. The tests did not reject √T scaling, with p-values of 0.20 to 0.40.</li>
+<li>A 500-day historical VaR forecast was breached 38 times against 22.65 expected, with clustered breaches. Both tests rejected it. A filtered historical simulation with GJR-GARCH was breached 30 times, and passed both.</li>
+<li>Candidate B's monthly returns were close to normal: skew −0.16, kurtosis 3.56, 95% monthly VaR 2.33% and ES 3.19%.</li>
+<li>The account's realized drawdown of −33.72% was ordinary: 36.25% of 2,000 bootstrapped decades fell further. One in twenty fell by 47.40% or more.</li>
+</ul>
+
+<h2 id="next-session">Next session</h2>
+
+<p>In Session 18, you model risk across assets. You fit GARCH and GJR-GARCH models to SPY and test their forecasts against what followed. You estimate the covariance of Candidate B's five ETFs with shrinkage, see whether correlations rise in sell-offs, and attribute the account's risk to factors.</p>
+
+<nav class="chapnav" aria-label="Previous and next chapter">
+<a class="prev" href="session-16.html" rel="prev"><span>Previous</span>16 · From forecast to position</a>
+<a class="next" href="session-18.html" rel="next"><span>Next</span>18 · Covariance, GARCH, risk models and attribution</a>
+</nav>
+
+</div>
+</main>
+</div>
+<script src="assets/book.js"></script>
+
+</body>
+</html>

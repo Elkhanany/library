@@ -266,7 +266,6 @@ class Guide:
         self.n, self.fname, self.module, self.published = n, fname, module, published
         self.errs, self.ids = [], set()
         self.title = None
-        self.line = 0               # the line being read, for messages
 
     def fail(self, msg):
         line = "chapters/%s: %s" % (self.fname, msg)

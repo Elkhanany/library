@@ -3,7 +3,7 @@
    BUILD is a content digest of the shell file set, so a deploy that
    changes nothing produces the same worker and no reader is asked to
    reload for a build that would give them identical bytes. */
-const BUILD  = "eedf111cc0ec";
+const BUILD  = "2d2ddf9c054f";
 const FILES  = [
   "index.html",
   "manifest.webmanifest",
@@ -20,7 +20,7 @@ const FILES  = [
   "icons/icon-512.png"
 ];
 const SLUGS  = ["newton-to-mtheory", "the-long-argument", "the-ages-of-thought", "breast-cancer", "the-other-end-of-the-trade", "proof-of-edge"];
-const CASUAL = {"breast-cancer": 12, "newton-to-mtheory": 12, "proof-of-edge": 0, "the-ages-of-thought": 0, "the-long-argument": 0, "the-other-end-of-the-trade": 12};
+const CASUAL = {"breast-cancer": 12, "newton-to-mtheory": 12, "proof-of-edge": 12, "the-ages-of-thought": 0, "the-long-argument": 0, "the-other-end-of-the-trade": 12};
 
 /* The library's service worker.
  *
