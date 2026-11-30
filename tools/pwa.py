@@ -718,6 +718,14 @@ def owning_book(rel, by_slug):
     return by_slug.get(head_dir)
 
 
+def write_catalog(bks):
+    write_json(os.path.join(DOCS, "catalog.json"), {
+        "site": library.SITE,
+        "books": [{"slug": b.slug, "name": b.app_name, "short_name": b.short_name,
+                   "accent": b.theme.get("accent"), "theme_color": b.theme_color,
+                   "start": b.slug + "/index.html"} for b in bks]})
+
+
 def emit_all(books=None):
     bks = books if books is not None else library.books()
     by_slug = {b.slug: b for b in bks}
@@ -743,11 +751,7 @@ def emit_all(books=None):
     for b in bks:
         write_json(os.path.join(DOCS, b.slug, "manifest.webmanifest"),
                    b.manifest(icon_entries()))
-    write_json(os.path.join(DOCS, "catalog.json"), {
-        "site": library.SITE,
-        "books": [{"slug": b.slug, "name": b.app_name, "short_name": b.short_name,
-                   "accent": b.theme.get("accent"), "theme_color": b.theme_color,
-                   "start": b.slug + "/index.html"} for b in bks]})
+    write_catalog(bks)
 
     # 2b. the reading order, for the books that have one. Written before the
     #     offline manifest in step 4 so it is hashed with the rest of the book
@@ -860,6 +864,16 @@ def check():
             bad.append("%s/nav.json (stale)" % b.slug)
         elif not want and os.path.exists(p):
             bad.append("%s/nav.json (should not exist: fewer than two chapters)" % b.slug)
+        # Each book's stylesheet is the shared one with the book's palette
+        # appended (webbuild.py). A change to shared/assets/book.css reached
+        # only the book rebuilt with it, so the other books kept serving the
+        # old rules. The palette needs webbuild's theme code, which this module
+        # may not import, so the check is on the shared part, which comes first.
+        css = os.path.join(DOCS, b.slug, "assets", "book.css")
+        shared_css = library.read(os.path.join(library.ASSETS, "book.css"))
+        if os.path.exists(css) and not library.read(css).startswith(shared_css):
+            bad.append("%s/assets/book.css (stale: not built from the current "
+                       "shared/assets/book.css)" % b.slug)
     # The generated files themselves, not only their presence. offline.html,
     # continue.html, 404.html, _redirects, every manifest (its shortcuts and
     # theme_color follow the books' labels and colours), every nav.json and the
@@ -870,6 +884,14 @@ def check():
     # because the file existed. A missing 404.html or _redirects fails here like
     # any other file: the site still serves without either, and quietly stores
     # the wrong pages.
+    #
+    # The worker, the catalogue and every offline.json are regenerated the same
+    # way. Only their presence used to be checked, so a docs/sw.js older than
+    # shared/assets/sw.js passed -- the fix in the source then never reached a
+    # reader -- and so did an offline.json whose hashes no longer described the
+    # book, which a download records as stored and then offers to update
+    # forever, or never. All three are derived from the bytes on disk, so they
+    # compare against the tree as it stands.
     made = {}
     real_write = library.write
 
@@ -891,6 +913,10 @@ def check():
             src = os.path.join(library.ASSETS, name)
             if os.path.exists(src):
                 capture(os.path.join(DOCS, "assets", name), library.read(src))
+        write_catalog(bks)
+        for b in bks:
+            write_json(os.path.join(DOCS, b.slug, "offline.json"), offline_json(b))
+        emit_sw(bks)
     finally:
         library.write = real_write
     for rel, text in sorted(made.items()):
@@ -911,9 +937,10 @@ def check():
         return 1
     print("pwa: every built page carries the current app-layer head; "
           "manifests, worker and icons all present; offline.html, continue.html, "
-          "404.html, _redirects, %d manifests, %d nav.json and the shell assets "
-          "are what pwa.py would emit"
-          % (1 + len(bks), sum(1 for r in made if r.endswith("nav.json"))))
+          "404.html, _redirects, %d manifests, %d nav.json, %d offline.json, the "
+          "catalogue, the worker and the shell assets are what pwa.py would emit"
+          % (1 + len(bks), sum(1 for r in made if r.endswith("nav.json")),
+             sum(1 for r in made if r.endswith("offline.json"))))
     return 0
 
 

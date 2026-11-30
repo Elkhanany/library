@@ -147,11 +147,14 @@ SWEEP_PAGES = [
     ('the-other-end-of-the-trade/3a.html', 'the-other-end-of-the-trade/3a.html', None),
     ('the-other-end-of-the-trade/9a.html', 'the-other-end-of-the-trade/9a.html', None),
     # the workshop: its front door, its contents, the session with the widest
-    # table (five columns) and the one with the longest line of code
+    # table (five columns), the one with the longest line of code, and the one
+    # with the widest test name in running text (it ran 290px past a phone,
+    # clipped out of sight, until book.css let inline code break)
     ('proof-of-edge/index.html', 'proof-of-edge/index.html', None),
     ('proof-of-edge/contents.html', 'proof-of-edge/contents.html', None),
     ('proof-of-edge/session-09.html', 'proof-of-edge/session-09.html', None),
     ('proof-of-edge/session-12.html', 'proof-of-edge/session-12.html', None),
+    ('proof-of-edge/session-20.html', 'proof-of-edge/session-20.html', None),
     ('the atlas, a dossier open', 'the-ages-of-thought/index.html#who=spinoza', None),
     ('the timeline, a study open', 'the-long-argument/index.html', OPEN_STUDY),
 ]
