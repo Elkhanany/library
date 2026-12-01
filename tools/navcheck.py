@@ -24,7 +24,7 @@ there.
 TWO THINGS IT HAS TO REPRODUCE, OR IT TESTS NOTHING
 
 pwa.js returns immediately on file://, so docs/ is served over http. And it is
-served at library.SITE, the root of the Cloudflare Pages domain, because that
+served at library.SITE, /library/ on GitHub Pages, because that
 is where readers meet it. pwa.js used to read the book slug out of the path,
 expecting the project prefix GitHub Pages put there, so a site served anywhere
 else made every book page look like the hub and switched the whole app layer
@@ -147,11 +147,14 @@ SWEEP_PAGES = [
     ('the-other-end-of-the-trade/3a.html', 'the-other-end-of-the-trade/3a.html', None),
     ('the-other-end-of-the-trade/9a.html', 'the-other-end-of-the-trade/9a.html', None),
     # the workshop: its front door, its contents, the session with the widest
-    # table (five columns) and the one with the longest line of code
+    # table (five columns), the one with the longest line of code, and the one
+    # with the widest test name in running text (it ran 290px past a phone,
+    # clipped out of sight, until book.css let inline code break)
     ('proof-of-edge/index.html', 'proof-of-edge/index.html', None),
     ('proof-of-edge/contents.html', 'proof-of-edge/contents.html', None),
     ('proof-of-edge/session-09.html', 'proof-of-edge/session-09.html', None),
     ('proof-of-edge/session-12.html', 'proof-of-edge/session-12.html', None),
+    ('proof-of-edge/session-20.html', 'proof-of-edge/session-20.html', None),
     ('the atlas, a dossier open', 'the-ages-of-thought/index.html#who=spinoza', None),
     ('the timeline, a study open', 'the-long-argument/index.html', OPEN_STUDY),
 ]
