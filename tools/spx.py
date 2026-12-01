@@ -766,21 +766,25 @@ class Chapter:
         return out
 
 
-def glossary_page(m, gloss, intro_html):
-    """R1: every entry, alphabetically, under a heading per letter."""
+def glossary_page(m, gloss, intro_html, uid):
+    """R1: every entry, alphabetically, under a heading per letter.
+
+    Every id comes from uid(), the page's own allocator, so a one-letter term
+    cannot take its letter's id: the heading E keeps g-e, which the sidebar
+    links to, and the term e becomes g-e-2."""
     groups = {}
     for k in sorted(gloss, key=lambda k: re.sub(r"[^a-z0-9]", "", k)):
         first = re.sub(r"[^a-z0-9]", "", k)[:1].upper() or "#"
         groups.setdefault("0-9" if first.isdigit() else first, []).append(gloss[k])
     out = [intro_html] if intro_html else []
     for letter in sorted(groups):
-        out.append('<h2 id="g-%s">%s</h2>' % (letter.lower(), letter))
+        out.append('<h2 id="%s">%s</h2>' % (uid("g-" + letter.lower()), letter))
         for e in groups[letter]:
             where = m.by_num.get(e["chapter"])
             link = (' <a class="xref" href="%s.html">Chapter %s</a>' % (where["slug"], esc(where["num"]))
                     if where else "")
-            out.append('<p id="g-%s"><strong>%s.</strong> %s%s</p>'
-                       % (slugify(e["term"]), esc(e["term"]), esc(e["def"]), link))
+            out.append('<p id="%s"><strong>%s.</strong> %s%s</p>'
+                       % (uid("g-" + slugify(e["term"])), esc(e["term"]), esc(e["def"]), link))
     return "\n\n".join(out)
 
 
@@ -937,7 +941,7 @@ def generate(m, draft=False, only=None, preview=None):
         if c["slug"] == "r1":
             intro = ch.blocks(text.split("\n")) if text else ""
             html = ch.render("")
-            html = html.rstrip("\n") + "\n\n" + glossary_page(m, gloss, intro) + "\n"
+            html = html.rstrip("\n") + "\n\n" + glossary_page(m, gloss, intro, ch.uid) + "\n"
         else:
             html = ch.render(text)
         out[os.path.join(SRC, c["slug"] + ".html")] = html
