@@ -44,7 +44,7 @@ tools/                the build system, shared by every book
   library.py          resolves the repository, loads each book.json
   build.py            assembles src/ fragments into whole pages
   make.py             the offline build   → build/<book>/   (self-contained)
-  webbuild.py         the website build   → docs/           (Cloudflare Pages)
+  webbuild.py         the website build   → docs/           (GitHub Pages)
                       Name books to render only those: the other books'
                       pages stay as they are, and the hub, the bar and the
                       app layer are still rebuilt over the whole tree.
@@ -107,7 +107,7 @@ books/<slug>/
 docs/                 the published site, committed deliberately
   index.html          the library hub
   <slug>/             one directory per book
-  404.html _redirects for Cloudflare Pages, written by pwa.py (see Publishing)
+  404.html _redirects for the host, written by pwa.py (see Publishing)
 ```
 
 ## Building
@@ -178,14 +178,17 @@ same source builds to the same bytes anywhere.
 
 ## Publishing
 
-Cloudflare Pages serves the site from this repository's `main` branch, with no build command and
-`docs` as the output directory, so `docs/` is published at the root of the domain. `SITE` in
-`tools/library.py` records that as `"/"`. It is the only absolute path in the library: a
-manifest's `id` resolves against the origin, and `offline.html` and `404.html` are served at
-whatever address was asked for, so those need it. Every other link is relative.
+GitHub Pages serves the site from this repository's `main` branch, `docs/` folder, as a project
+page: `docs/` is published at <https://elkhanany.github.io/library/>. `SITE` in `tools/library.py`
+records that as `"/library/"`. It is the only absolute path in the library: a manifest's `id`
+resolves against the origin, and `offline.html` and `404.html` are served at whatever address was
+asked for, so those need it. Every other link is relative. `docs/.nojekyll` stops GitHub Pages
+from running Jekyll, which would drop files whose names start with an underscore.
 
 Two files in `docs/` are for the host. `pwa.py` writes both, so `pwa.py --check` and a
-regenerate-and-diff of `docs/` cover them like everything else:
+regenerate-and-diff of `docs/` cover them like everything else. `_redirects` matters only on
+Cloudflare Pages, and GitHub Pages ignores it. It is kept so that a move to Cloudflare needs only
+`SITE` changed:
 
 - `_redirects` holds three rewrites. Without them Pages answers every `.html` address with a
   permanent redirect to the same address without the extension. A browser refuses a redirected
@@ -262,7 +265,7 @@ what keeps a reader inside the installed app, whose scope is the library rather 
 `verify.py` opens every built page at desktop and phone widths **with all network requests blocked**,
 and fails if any equation did not typeset, any cross-reference did not resolve, any mathematics
 overflows its column, or any page reaches for the internet. `docs/` is committed rather than built at
-deploy time, and Cloudflare Pages runs no build command, so what is published is exactly the bytes
+deploy time, and GitHub Pages runs no build (`.nojekyll`), so what is published is exactly the bytes
 that passed.
 
 `navcheck.py` holds the navigation to the same standard, because a bar that is merely present is not

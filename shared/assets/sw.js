@@ -213,13 +213,22 @@ self.addEventListener('fetch', e => {
    * script fetch has an empty destination, which would fall past every rule
    * below and never be stored. A reader who opened a study online and then
    * went offline would lose the studies. Cache-first, into that book's cache,
-   * exactly like the page that asks for them. */
-  if (url.pathname.indexOf('/data/') !== -1 && file.endsWith('.json')) {
+   * exactly like the page that asks for them.
+   *
+   * A book's reading order, nav.json, is the same kind of request and was
+   * falling past every rule in just that way: a download stored it and
+   * nothing ever served it, so offline pwa.js had no reading order, recorded
+   * no place for Continue, gave the front door no "Continue reading" and the
+   * arrow keys nothing to do. It changes when the book does, and the pages
+   * that changed with it raise the reload offer themselves, so it is
+   * refreshed quietly. */
+  const order = file === 'nav.json';
+  if (order || (url.pathname.indexOf('/data/') !== -1 && file.endsWith('.json'))) {
     e.respondWith((async () => {
       const hit = await fromAnyCache(req);
       if (hit) {
         const slug = slugOf(url);
-        revalidate(e, req, slug ? BOOK(slug) : SHELL, true);
+        revalidate(e, req, slug ? BOOK(slug) : SHELL, !order);
         return hit;
       }
       try {

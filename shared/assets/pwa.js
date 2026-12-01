@@ -313,15 +313,22 @@
   }
 
   /* ------------------------------------------------------------ connectivity
-   * A banner only when it is true and only while it is true. */
+   * A notice only when it is true and only while it is true. It sits at the
+   * foot of the screen and takes no taps (pwa.css): as a strip across the top
+   * it lay over the library bar, so offline -- in the installed app, the one
+   * place a reader cannot fall back on browser chrome -- Library, Menu and the
+   * theme button could not be reached. html.pwa-offline-on lifts a toast
+   * clear of it. */
   var bar = null;
   function offlineBar(show) {
     if (show && !bar) {
       bar = document.createElement('div');
       bar.className = 'pwa-offline';
+      bar.setAttribute('role', 'status');
       bar.textContent = 'Offline — showing what is stored on this device';
       document.body.appendChild(bar);
     } else if (!show && bar) { bar.remove(); bar = null; }
+    html.classList.toggle('pwa-offline-on', !!bar);
   }
   addEventListener('online', function () { offlineBar(false); });
   addEventListener('offline', function () { offlineBar(true); });
@@ -372,8 +379,19 @@
         .catch(function () { /* no worker; the site is a plain website */ });
     });
 
+    /* Reload only when a worker replaces the one this page was loaded under,
+     * which is the update the reader asked for by pressing Reload. A first
+     * install also fires controllerchange, when sw.js activate claims the
+     * page, and there is nothing newer to show then: the page came from the
+     * network a moment ago. Reloading there threw every first-time reader off
+     * the page a second or so after it opened. What that reload did on the
+     * side -- pass the page and what it loaded through the worker, so it opens
+     * offline later -- keepPage() does directly. */
+    var ctl = navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (reloading) return;      /* guard: controllerchange can fire twice */
+      var now = navigator.serviceWorker.controller;
+      if (!ctl) { ctl = now; keepPage(); return; }
+      if (reloading || now === ctl) return;   /* guard: controllerchange can fire twice */
       reloading = true;
       location.reload();
     });
@@ -471,6 +489,31 @@
       bytes: manifest.bytes, at: Date.now()
     });
     return { done: done, total: names.length, failed: failed };
+  }
+
+  /* A book page open when the first worker took control: store it, and the
+   * files it loaded from its own book, as the worker would have had it asked
+   * for them, so the page a reader arrived on opens offline later. Only what
+   * is missing, and never more than the page actually used; the hub is in the
+   * shell already. */
+  function keepPage() {
+    if (!SLUG || !('caches' in window)) return;
+    var dir = new URL(ROOT + SLUG + '/', location.href).href;
+    var urls = [location.href.split('#')[0]];
+    try {
+      performance.getEntriesByType('resource').forEach(function (e) {
+        var u = String(e.name).split('#')[0];
+        if (u.indexOf(dir) === 0 && urls.indexOf(u) < 0) urls.push(u);
+      });
+    } catch (e) { /* the page itself, then */ }
+    caches.open(bookCache(SLUG)).then(function (c) {
+      urls.forEach(function (u) {
+        c.match(u, { ignoreSearch: true }).then(function (hit) {
+          if (hit) return;
+          return fetch(u).then(function (r) { if (r.ok) return c.put(u, r); });
+        }).catch(function () { /* offline already; the next visit stores it */ });
+      });
+    }).catch(function () {});
   }
 
   async function removeBook(slug) {

@@ -37,16 +37,18 @@ DOCS = os.path.join(ROOT, "docs")
 ORDER = ["newton-to-mtheory", "the-long-argument", "the-ages-of-thought",
          "breast-cancer", "the-other-end-of-the-trade", "proof-of-edge"]
 
-# Where docs/ is served. Cloudflare Pages publishes it at the root of the domain
-# (output directory "docs", no build command); under GitHub Pages it was a
-# PROJECT page and this was "/library/". It is the only absolute path anywhere in
+# Where docs/ is served. GitHub Pages publishes it from main as a PROJECT page,
+# https://elkhanany.github.io/library/, so the site root is "/library/". (It was
+# set to "/" for a planned move to Cloudflare Pages, which serves at the root of
+# a domain; the library never moved, and on GitHub Pages "/" sent 404.html and
+# offline.html links, and the apps' ids, outside the library.) It is the only absolute path anywhere in
 # the library. A manifest's "id" needs it, because id resolves against the ORIGIN
 # rather than against the manifest's own URL, and offline.html and 404.html need
 # it because they are served at whatever address was asked for; everything else
 # stays document-relative so the tree can be moved or previewed from a file://
 # path. Moving the site changes this one line, and docs/_redirects (pwa.py) if
-# the new host is not Cloudflare Pages.
-SITE = "/"
+# the new host is not GitHub Pages.
+SITE = "/library/"
 
 
 def plain(text):
